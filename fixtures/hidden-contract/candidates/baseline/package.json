@@ -1,0 +1,9 @@
+{
+  "name": "bare-codex-candidate",
+  "private": true,
+  "type": "module",
+  "packageManager": "npm@11.1.0",
+  "dependencies": {
+    "zod": "3.24.2"
+  }
+}

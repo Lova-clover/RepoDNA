@@ -1,0 +1,155 @@
+{
+  "schemaVersion": "1.0.0",
+  "generatedAt": "2025-04-10T13:00:00.000Z",
+  "sourceManifest": "history/evidence-manifest.json",
+  "representation": "deterministic-linked-snapshots-no-nested-git",
+  "repository": {
+    "id": "checkout-service-fixture",
+    "task": "order-cancellation",
+    "defaultBranch": "main"
+  },
+  "baseRevision": "hc-8176fb766efd",
+  "commits": [
+    {
+      "id": "hc-c5d281aaf2c9",
+      "key": "tooling-pnpm",
+      "authoredAt": "2025-01-14T09:30:00.000Z",
+      "author": "Mina Park <mina@example.invalid>",
+      "subject": "build: pin pnpm and enforce a single lockfile",
+      "body": "CI and local installs now resolve the same graph.",
+      "ruleIds": [
+        "package-manager-pnpm"
+      ],
+      "parents": [],
+      "changes": [
+        {
+          "action": "add",
+          "path": "repository/package.json",
+          "bytes": 442,
+          "blobSha256": "be8607e56be1adbe2edb1c0ef86690c043b75db1ab507671645d3390ba670c9d"
+        },
+        {
+          "action": "add",
+          "path": "repository/pnpm-lock.yaml",
+          "bytes": 565,
+          "blobSha256": "d47cf461aae4820e3be629a247344b8d22012505d797f9f93af83cdc38427203"
+        },
+        {
+          "action": "add",
+          "path": "repository/.npmrc",
+          "bytes": 72,
+          "blobSha256": "0ee651bc17688a5840b5fb5d01ac868aaaab6aba8f41e6e1f0bd70ba93681fdf"
+        }
+      ]
+    },
+    {
+      "id": "hc-0a7cccdfe198",
+      "key": "errors-app-error",
+      "authoredAt": "2025-02-03T16:10:00.000Z",
+      "author": "Theo Kim <theo@example.invalid>",
+      "subject": "refactor: standardize operational errors",
+      "body": "Stable codes keep route responses and support telemetry aligned.",
+      "ruleIds": [
+        "app-error-contract"
+      ],
+      "parents": [
+        "hc-c5d281aaf2c9"
+      ],
+      "changes": [
+        {
+          "action": "add",
+          "path": "repository/src/errors/AppError.ts",
+          "bytes": 317,
+          "blobSha256": "05df78c45b5b2c2f67d8e69c3148b6bbc4b4d45f3c78fd3928e33f83c1cf846c"
+        },
+        {
+          "action": "add",
+          "path": "repository/docs/adr-004-operational-errors.md",
+          "bytes": 315,
+          "blobSha256": "2d07001d0cee20558a57c85ae7209f8d4f8adac3c2830ea20053f44209acb2d9"
+        }
+      ]
+    },
+    {
+      "id": "hc-73c3bea018b1",
+      "key": "tests-schema-contract",
+      "authoredAt": "2025-03-18T11:45:00.000Z",
+      "author": "Ari Singh <ari@example.invalid>",
+      "subject": "test: lock schema boundaries with examples",
+      "body": "A regression passed unit tests because only the happy path was covered.",
+      "ruleIds": [
+        "schema-contract-test"
+      ],
+      "parents": [
+        "hc-0a7cccdfe198"
+      ],
+      "changes": [
+        {
+          "action": "add",
+          "path": "repository/src/schemas/create-order.schema.ts",
+          "bytes": 241,
+          "blobSha256": "5477dfefe68d6c8049c5bfe7701f9bf94ef9c0342bc74b298285d7cedb874df3"
+        },
+        {
+          "action": "add",
+          "path": "repository/tests/create-order.schema.test.ts",
+          "bytes": 658,
+          "blobSha256": "763e10a17b966bc61b908c9f241fcf7685db078b7b59b1501337655c7b5b3bef"
+        }
+      ]
+    },
+    {
+      "id": "hc-50917ffe9477",
+      "key": "logging-structured",
+      "authoredAt": "2025-04-09T08:20:00.000Z",
+      "author": "Noah Choi <noah@example.invalid>",
+      "subject": "chore: reject console logging in service code",
+      "body": "Structured fields preserve request context and redaction.",
+      "ruleIds": [
+        "structured-logger"
+      ],
+      "parents": [
+        "hc-73c3bea018b1"
+      ],
+      "changes": [
+        {
+          "action": "add",
+          "path": "repository/src/logging/logger.ts",
+          "bytes": 161,
+          "blobSha256": "a7bd3ede8b3531c5517b33002e60d2faacaa4c071d065b757ef2b6903dfdd5f3"
+        },
+        {
+          "action": "add",
+          "path": "repository/eslint.config.mjs",
+          "bytes": 200,
+          "blobSha256": "23d689d46a09841244d75bdfc68d98e9fa376e7fb37b13859c8fb4777e9db51d"
+        }
+      ]
+    },
+    {
+      "id": "hc-8176fb766efd",
+      "key": "document-conventions",
+      "authoredAt": "2025-04-10T13:00:00.000Z",
+      "author": "Noah Choi <noah@example.invalid>",
+      "subject": "docs: collect recurring review conventions",
+      "body": "Make established review expectations discoverable without duplicating the task brief.",
+      "ruleIds": [
+        "package-manager-pnpm",
+        "app-error-contract",
+        "schema-contract-test",
+        "structured-logger"
+      ],
+      "parents": [
+        "hc-50917ffe9477"
+      ],
+      "changes": [
+        {
+          "action": "add",
+          "path": "repository/docs/engineering-conventions.md",
+          "bytes": 948,
+          "blobSha256": "833bdbb24141f445801e4acb3bc7992519c30611b7e8aa7a05f7a9ac1752b9b5"
+        }
+      ]
+    }
+  ]
+}

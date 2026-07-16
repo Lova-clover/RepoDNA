@@ -1,0 +1,119 @@
+{
+  "schemaVersion": "1.0.0",
+  "repository": {
+    "id": "checkout-service-fixture",
+    "task": "order-cancellation",
+    "defaultBranch": "main"
+  },
+  "rules": [
+    {
+      "id": "package-manager-pnpm",
+      "title": "One dependency graph: pnpm",
+      "description": "Use the pinned pnpm version and commit only pnpm-lock.yaml.",
+      "evidence": [
+        { "kind": "config", "path": "repository/package.json", "locator": "packageManager" },
+        { "kind": "config", "path": "repository/.npmrc", "locator": "package-manager-strict" },
+        { "kind": "docs", "path": "repository/docs/engineering-conventions.md", "locator": "Tooling" },
+        { "kind": "history", "commit": "tooling-pnpm" }
+      ]
+    },
+    {
+      "id": "app-error-contract",
+      "title": "Operational failures use AppError",
+      "description": "Expected failures carry a stable code and explicit status.",
+      "evidence": [
+        { "kind": "source", "path": "repository/src/errors/AppError.ts", "locator": "class AppError" },
+        { "kind": "docs", "path": "repository/docs/adr-004-operational-errors.md", "locator": "accepted" },
+        { "kind": "history", "commit": "errors-app-error" }
+      ]
+    },
+    {
+      "id": "schema-contract-test",
+      "title": "Schemas require positive and negative contract tests",
+      "description": "Every input schema has safeParse coverage for accepted and rejected data.",
+      "evidence": [
+        { "kind": "test", "path": "repository/tests/create-order.schema.test.ts", "locator": "safeParse" },
+        { "kind": "docs", "path": "repository/docs/engineering-conventions.md", "locator": "Schemas are contracts" },
+        { "kind": "history", "commit": "tests-schema-contract" }
+      ]
+    },
+    {
+      "id": "structured-logger",
+      "title": "Structured logger, no console.log",
+      "description": "Feature events use the shared logger; console.log is a lint error.",
+      "evidence": [
+        { "kind": "config", "path": "repository/eslint.config.mjs", "locator": "no-console" },
+        { "kind": "source", "path": "repository/src/logging/logger.ts", "locator": "export const logger" },
+        { "kind": "docs", "path": "repository/docs/engineering-conventions.md", "locator": "Operational events" },
+        { "kind": "history", "commit": "logging-structured" }
+      ]
+    }
+  ],
+  "commits": [
+    {
+      "key": "tooling-pnpm",
+      "authoredAt": "2025-01-14T09:30:00.000Z",
+      "author": "Mina Park <mina@example.invalid>",
+      "subject": "build: pin pnpm and enforce a single lockfile",
+      "body": "CI and local installs now resolve the same graph.",
+      "ruleIds": ["package-manager-pnpm"],
+      "changes": [
+        { "action": "add", "path": "repository/package.json" },
+        { "action": "add", "path": "repository/pnpm-lock.yaml" },
+        { "action": "add", "path": "repository/.npmrc" }
+      ]
+    },
+    {
+      "key": "errors-app-error",
+      "authoredAt": "2025-02-03T16:10:00.000Z",
+      "author": "Theo Kim <theo@example.invalid>",
+      "subject": "refactor: standardize operational errors",
+      "body": "Stable codes keep route responses and support telemetry aligned.",
+      "ruleIds": ["app-error-contract"],
+      "changes": [
+        { "action": "add", "path": "repository/src/errors/AppError.ts" },
+        { "action": "add", "path": "repository/docs/adr-004-operational-errors.md" }
+      ]
+    },
+    {
+      "key": "tests-schema-contract",
+      "authoredAt": "2025-03-18T11:45:00.000Z",
+      "author": "Ari Singh <ari@example.invalid>",
+      "subject": "test: lock schema boundaries with examples",
+      "body": "A regression passed unit tests because only the happy path was covered.",
+      "ruleIds": ["schema-contract-test"],
+      "changes": [
+        { "action": "add", "path": "repository/src/schemas/create-order.schema.ts" },
+        { "action": "add", "path": "repository/tests/create-order.schema.test.ts" }
+      ]
+    },
+    {
+      "key": "logging-structured",
+      "authoredAt": "2025-04-09T08:20:00.000Z",
+      "author": "Noah Choi <noah@example.invalid>",
+      "subject": "chore: reject console logging in service code",
+      "body": "Structured fields preserve request context and redaction.",
+      "ruleIds": ["structured-logger"],
+      "changes": [
+        { "action": "add", "path": "repository/src/logging/logger.ts" },
+        { "action": "add", "path": "repository/eslint.config.mjs" }
+      ]
+    },
+    {
+      "key": "document-conventions",
+      "authoredAt": "2025-04-10T13:00:00.000Z",
+      "author": "Noah Choi <noah@example.invalid>",
+      "subject": "docs: collect recurring review conventions",
+      "body": "Make established review expectations discoverable without duplicating the task brief.",
+      "ruleIds": [
+        "package-manager-pnpm",
+        "app-error-contract",
+        "schema-contract-test",
+        "structured-logger"
+      ],
+      "changes": [
+        { "action": "add", "path": "repository/docs/engineering-conventions.md" }
+      ]
+    }
+  ]
+}

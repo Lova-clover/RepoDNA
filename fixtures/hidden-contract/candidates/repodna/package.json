@@ -1,0 +1,9 @@
+{
+  "name": "repodna-verified-candidate",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@9.15.4",
+  "dependencies": {
+    "zod": "3.24.2"
+  }
+}

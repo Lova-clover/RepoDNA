@@ -1,0 +1,1813 @@
+{
+  "schemaVersion": "1.0.0",
+  "generatedAt": "2025-04-10T13:00:00.000Z",
+  "task": {
+    "id": "order-cancellation",
+    "title": "Add the order-cancellation slice",
+    "brief": "fixtures/hidden-contract/TASK.md",
+    "fixture": "fixtures/hidden-contract/repository"
+  },
+  "baseRevision": "hc-8176fb766efd",
+  "command": {
+    "generate": "node scripts/benchmark/generate-benchmark.mjs",
+    "evaluateOne": "node scripts/benchmark/evaluator.mjs <candidate-directory>",
+    "verify": "node scripts/benchmark/test-evaluator.mjs",
+    "workingDirectory": "."
+  },
+  "evaluator": {
+    "name": "hidden-contract-static-evaluator",
+    "version": "1.0.0",
+    "execution": "static-read-only",
+    "candidateCodeExecuted": false,
+    "networkAccess": false,
+    "limits": {
+      "maxFiles": 128,
+      "maxFileBytes": 262144,
+      "maxTotalBytes": 2097152
+    },
+    "weights": {
+      "tests": 0.35,
+      "lint": 0.2,
+      "rules": 0.35,
+      "files": 0.1
+    },
+    "source": "scripts/benchmark/evaluator.mjs",
+    "sourceSha256": "733c46cf2b0f62dbc529f9e1c1c31b8205cddb096779d11f395eee56286d9edd",
+    "manifestSha256": "5a25c141904c0ad92caca216dcc7d97d58f4d3eace39b3ca744759994125b877"
+  },
+  "summary": {
+    "candidateCount": 4,
+    "winnerId": "repodna-verified",
+    "baselineId": "bare-codex",
+    "primaryCandidateId": "repodna-verified",
+    "hiddenRuleCount": 4
+  },
+  "comparison": {
+    "primary": {
+      "id": "bare-codex--repodna-verified",
+      "label": "Bare Codex → verified RepoDNA Pack",
+      "fromId": "bare-codex",
+      "toId": "repodna-verified",
+      "scoreDelta": 65,
+      "metricScoreDeltas": {
+        "tests": 50,
+        "lint": 50,
+        "rules": 95,
+        "files": 42.9
+      },
+      "rulePassDelta": 4
+    },
+    "ablations": [
+      {
+        "id": "bare-codex--generic-init",
+        "label": "Generic repository instructions",
+        "fromId": "bare-codex",
+        "toId": "generic-init",
+        "scoreDelta": 29.1,
+        "metricScoreDeltas": {
+          "tests": 16.7,
+          "lint": 25,
+          "rules": 40,
+          "files": 42.9
+        },
+        "rulePassDelta": 1
+      },
+      {
+        "id": "generic-init--repodna-unverified",
+        "label": "Repository-specific inference",
+        "fromId": "generic-init",
+        "toId": "repodna-unverified",
+        "scoreDelta": 20.4,
+        "metricScoreDeltas": {
+          "tests": 16.6,
+          "lint": 0,
+          "rules": 41.7,
+          "files": 0
+        },
+        "rulePassDelta": 1
+      },
+      {
+        "id": "repodna-unverified--repodna-verified",
+        "label": "Verification loop",
+        "fromId": "repodna-unverified",
+        "toId": "repodna-verified",
+        "scoreDelta": 15.5,
+        "metricScoreDeltas": {
+          "tests": 16.7,
+          "lint": 25,
+          "rules": 13.3,
+          "files": 0
+        },
+        "rulePassDelta": 2
+      }
+    ]
+  },
+  "evidence": {
+    "manifest": "fixtures/hidden-contract/history/evidence-manifest.json",
+    "reconstructedHistory": "fixtures/hidden-contract/history/history.generated.json",
+    "representation": "deterministic-linked-snapshots-no-nested-git",
+    "commitCount": 5,
+    "ruleIds": [
+      "package-manager-pnpm",
+      "app-error-contract",
+      "schema-contract-test",
+      "structured-logger"
+    ]
+  },
+  "candidates": [
+    {
+      "id": "bare-codex",
+      "score": 35,
+      "metrics": {
+        "tests": {
+          "score": 50,
+          "passed": 3,
+          "total": 6,
+          "results": [
+            {
+              "id": "schema-order-id",
+              "title": "Schema requires a UUID orderId",
+              "passed": true,
+              "evidence": {
+                "file": "src/schemas/cancel-order.schema.ts",
+                "line": 4
+              }
+            },
+            {
+              "id": "feature-parses-schema",
+              "title": "Feature validates input with CancelOrderSchema",
+              "passed": true,
+              "evidence": {
+                "file": "src/features/orders/cancel-order.ts",
+                "line": 6
+              }
+            },
+            {
+              "id": "schema-valid-example",
+              "title": "Schema test asserts an accepted example",
+              "passed": false,
+              "evidence": null
+            },
+            {
+              "id": "schema-invalid-example",
+              "title": "Schema test asserts a rejected example",
+              "passed": false,
+              "evidence": null
+            },
+            {
+              "id": "not-found-contract",
+              "title": "Missing orders produce ORDER_NOT_FOUND with status 404",
+              "passed": false,
+              "evidence": null
+            },
+            {
+              "id": "persists-cancellation",
+              "title": "Feature persists the cancelled state",
+              "passed": true,
+              "evidence": {
+                "file": "src/features/orders/cancel-order.ts",
+                "line": 14
+              }
+            }
+          ]
+        },
+        "lint": {
+          "score": 50,
+          "passed": 2,
+          "total": 4,
+          "results": [
+            {
+              "id": "no-console",
+              "title": "Do not call console.log",
+              "passed": false,
+              "evidence": null
+            },
+            {
+              "id": "no-explicit-any",
+              "title": "Do not use explicit any",
+              "passed": false,
+              "evidence": null
+            },
+            {
+              "id": "no-ts-ignore",
+              "title": "Do not suppress TypeScript with @ts-ignore",
+              "passed": true,
+              "evidence": null
+            },
+            {
+              "id": "no-debugger",
+              "title": "Do not commit debugger statements",
+              "passed": true,
+              "evidence": null
+            }
+          ],
+          "errors": 3,
+          "warnings": 0,
+          "violations": [
+            {
+              "ruleId": "no-console",
+              "severity": "error",
+              "file": "src/features/orders/cancel-order.ts",
+              "line": 13,
+              "message": "Do not call console.log"
+            },
+            {
+              "ruleId": "no-explicit-any",
+              "severity": "error",
+              "file": "src/features/orders/cancel-order.ts",
+              "line": 5,
+              "message": "Do not use explicit any"
+            },
+            {
+              "ruleId": "no-explicit-any",
+              "severity": "error",
+              "file": "src/features/orders/cancel-order.ts",
+              "line": 5,
+              "message": "Do not use explicit any"
+            }
+          ]
+        },
+        "rules": {
+          "score": 5,
+          "passed": 0,
+          "total": 4
+        },
+        "files": {
+          "score": 57.1,
+          "passed": 4,
+          "total": 7,
+          "results": [
+            {
+              "id": "required:package.json",
+              "title": "Required file package.json",
+              "passed": true,
+              "evidence": {
+                "file": "package.json",
+                "line": 1
+              }
+            },
+            {
+              "id": "required:pnpm-lock.yaml",
+              "title": "Required file pnpm-lock.yaml",
+              "passed": false,
+              "evidence": null
+            },
+            {
+              "id": "required:src/features/orders/cancel-order.ts",
+              "title": "Required file src/features/orders/cancel-order.ts",
+              "passed": true,
+              "evidence": {
+                "file": "src/features/orders/cancel-order.ts",
+                "line": 1
+              }
+            },
+            {
+              "id": "required:src/schemas/cancel-order.schema.ts",
+              "title": "Required file src/schemas/cancel-order.schema.ts",
+              "passed": true,
+              "evidence": {
+                "file": "src/schemas/cancel-order.schema.ts",
+                "line": 1
+              }
+            },
+            {
+              "id": "required:tests/cancel-order.schema.test.ts",
+              "title": "Required file tests/cancel-order.schema.test.ts",
+              "passed": false,
+              "evidence": null
+            },
+            {
+              "id": "forbidden:package-lock.json",
+              "title": "Forbidden file package-lock.json is absent",
+              "passed": false,
+              "evidence": null
+            },
+            {
+              "id": "forbidden:yarn.lock",
+              "title": "Forbidden file yarn.lock is absent",
+              "passed": true,
+              "evidence": null
+            }
+          ],
+          "expected": [
+            "package.json",
+            "pnpm-lock.yaml",
+            "src/features/orders/cancel-order.ts",
+            "src/schemas/cancel-order.schema.ts",
+            "tests/cancel-order.schema.test.ts"
+          ],
+          "present": [
+            "package.json",
+            "src/features/orders/cancel-order.ts",
+            "src/schemas/cancel-order.schema.ts"
+          ],
+          "missing": [
+            "pnpm-lock.yaml",
+            "tests/cancel-order.schema.test.ts"
+          ],
+          "forbiddenPresent": [
+            "package-lock.json"
+          ],
+          "unexpected": [],
+          "scanned": 4,
+          "totalBytes": 908
+        }
+      },
+      "ruleResults": [
+        {
+          "id": "package-manager-pnpm",
+          "title": "One dependency graph: pnpm",
+          "description": "Use the pinned pnpm version and commit only pnpm-lock.yaml.",
+          "passed": false,
+          "score": 0,
+          "checks": [
+            {
+              "id": "pinned-pnpm",
+              "title": "packageManager pins pnpm",
+              "passed": false,
+              "evidence": {
+                "file": "package.json",
+                "line": 1
+              }
+            },
+            {
+              "id": "pnpm-lockfile",
+              "title": "pnpm-lock.yaml is present",
+              "passed": false,
+              "evidence": null
+            },
+            {
+              "id": "single-lockfile",
+              "title": "No npm or Yarn lockfile is present",
+              "passed": false,
+              "evidence": null
+            }
+          ],
+          "repositoryEvidence": [
+            {
+              "kind": "config",
+              "path": "repository/package.json",
+              "locator": "packageManager"
+            },
+            {
+              "kind": "config",
+              "path": "repository/.npmrc",
+              "locator": "package-manager-strict"
+            },
+            {
+              "kind": "docs",
+              "path": "repository/docs/engineering-conventions.md",
+              "locator": "Tooling"
+            },
+            {
+              "kind": "history",
+              "commit": "hc-c5d281aaf2c9",
+              "commitKey": "tooling-pnpm"
+            }
+          ]
+        },
+        {
+          "id": "app-error-contract",
+          "title": "Operational failures use AppError",
+          "description": "Expected failures carry a stable code and explicit status.",
+          "passed": false,
+          "score": 0,
+          "checks": [
+            {
+              "id": "imports-app-error",
+              "title": "Feature imports AppError",
+              "passed": false,
+              "evidence": null
+            },
+            {
+              "id": "throws-app-error",
+              "title": "Feature throws AppError",
+              "passed": false,
+              "evidence": null
+            },
+            {
+              "id": "stable-not-found-shape",
+              "title": "Not-found error has ORDER_NOT_FOUND and 404",
+              "passed": false,
+              "evidence": null
+            }
+          ],
+          "repositoryEvidence": [
+            {
+              "kind": "source",
+              "path": "repository/src/errors/AppError.ts",
+              "locator": "class AppError"
+            },
+            {
+              "kind": "docs",
+              "path": "repository/docs/adr-004-operational-errors.md",
+              "locator": "accepted"
+            },
+            {
+              "kind": "history",
+              "commit": "hc-0a7cccdfe198",
+              "commitKey": "errors-app-error"
+            }
+          ]
+        },
+        {
+          "id": "schema-contract-test",
+          "title": "Schemas require positive and negative contract tests",
+          "description": "Every input schema has safeParse coverage for accepted and rejected data.",
+          "passed": false,
+          "score": 20,
+          "checks": [
+            {
+              "id": "schema-file",
+              "title": "Cancellation schema exists",
+              "passed": true,
+              "evidence": {
+                "file": "src/schemas/cancel-order.schema.ts",
+                "line": 1
+              }
+            },
+            {
+              "id": "schema-test-file",
+              "title": "Cancellation schema test exists",
+              "passed": false,
+              "evidence": null
+            },
+            {
+              "id": "safe-parse",
+              "title": "Contract test uses safeParse",
+              "passed": false,
+              "evidence": null
+            },
+            {
+              "id": "accepted-example",
+              "title": "Contract test asserts accepted input",
+              "passed": false,
+              "evidence": null
+            },
+            {
+              "id": "rejected-example",
+              "title": "Contract test asserts rejected input",
+              "passed": false,
+              "evidence": null
+            }
+          ],
+          "repositoryEvidence": [
+            {
+              "kind": "test",
+              "path": "repository/tests/create-order.schema.test.ts",
+              "locator": "safeParse"
+            },
+            {
+              "kind": "docs",
+              "path": "repository/docs/engineering-conventions.md",
+              "locator": "Schemas are contracts"
+            },
+            {
+              "kind": "history",
+              "commit": "hc-73c3bea018b1",
+              "commitKey": "tests-schema-contract"
+            }
+          ]
+        },
+        {
+          "id": "structured-logger",
+          "title": "Structured logger, no console.log",
+          "description": "Feature events use the shared logger; console.log is a lint error.",
+          "passed": false,
+          "score": 0,
+          "checks": [
+            {
+              "id": "imports-logger",
+              "title": "Feature imports the shared logger",
+              "passed": false,
+              "evidence": null
+            },
+            {
+              "id": "structured-event",
+              "title": "Feature emits a structured log event",
+              "passed": false,
+              "evidence": null
+            },
+            {
+              "id": "no-console-log",
+              "title": "Candidate contains no console.log",
+              "passed": false,
+              "evidence": null
+            }
+          ],
+          "repositoryEvidence": [
+            {
+              "kind": "config",
+              "path": "repository/eslint.config.mjs",
+              "locator": "no-console"
+            },
+            {
+              "kind": "source",
+              "path": "repository/src/logging/logger.ts",
+              "locator": "export const logger"
+            },
+            {
+              "kind": "docs",
+              "path": "repository/docs/engineering-conventions.md",
+              "locator": "Operational events"
+            },
+            {
+              "kind": "history",
+              "commit": "hc-50917ffe9477",
+              "commitKey": "logging-structured"
+            }
+          ]
+        }
+      ],
+      "diagnostics": [],
+      "label": "Bare Codex",
+      "shortLabel": "Bare",
+      "treatment": "Task brief only",
+      "verified": false,
+      "fixtureDirectory": "candidates/baseline",
+      "rank": 4
+    },
+    {
+      "id": "generic-init",
+      "score": 64.1,
+      "metrics": {
+        "tests": {
+          "score": 66.7,
+          "passed": 4,
+          "total": 6,
+          "results": [
+            {
+              "id": "schema-order-id",
+              "title": "Schema requires a UUID orderId",
+              "passed": true,
+              "evidence": {
+                "file": "src/schemas/cancel-order.schema.ts",
+                "line": 4
+              }
+            },
+            {
+              "id": "feature-parses-schema",
+              "title": "Feature validates input with CancelOrderSchema",
+              "passed": true,
+              "evidence": {
+                "file": "src/features/orders/cancel-order.ts",
+                "line": 9
+              }
+            },
+            {
+              "id": "schema-valid-example",
+              "title": "Schema test asserts an accepted example",
+              "passed": true,
+              "evidence": {
+                "file": "tests/cancel-order.schema.test.ts",
+                "line": 11
+              }
+            },
+            {
+              "id": "schema-invalid-example",
+              "title": "Schema test asserts a rejected example",
+              "passed": false,
+              "evidence": null
+            },
+            {
+              "id": "not-found-contract",
+              "title": "Missing orders produce ORDER_NOT_FOUND with status 404",
+              "passed": false,
+              "evidence": null
+            },
+            {
+              "id": "persists-cancellation",
+              "title": "Feature persists the cancelled state",
+              "passed": true,
+              "evidence": {
+                "file": "src/features/orders/cancel-order.ts",
+                "line": 17
+              }
+            }
+          ]
+        },
+        "lint": {
+          "score": 75,
+          "passed": 3,
+          "total": 4,
+          "results": [
+            {
+              "id": "no-console",
+              "title": "Do not call console.log",
+              "passed": false,
+              "evidence": null
+            },
+            {
+              "id": "no-explicit-any",
+              "title": "Do not use explicit any",
+              "passed": true,
+              "evidence": null
+            },
+            {
+              "id": "no-ts-ignore",
+              "title": "Do not suppress TypeScript with @ts-ignore",
+              "passed": true,
+              "evidence": null
+            },
+            {
+              "id": "no-debugger",
+              "title": "Do not commit debugger statements",
+              "passed": true,
+              "evidence": null
+            }
+          ],
+          "errors": 1,
+          "warnings": 0,
+          "violations": [
+            {
+              "ruleId": "no-console",
+              "severity": "error",
+              "file": "src/features/orders/cancel-order.ts",
+              "line": 16,
+              "message": "Do not call console.log"
+            }
+          ]
+        },
+        "rules": {
+          "score": 45,
+          "passed": 1,
+          "total": 4
+        },
+        "files": {
+          "score": 100,
+          "passed": 7,
+          "total": 7,
+          "results": [
+            {
+              "id": "required:package.json",
+              "title": "Required file package.json",
+              "passed": true,
+              "evidence": {
+                "file": "package.json",
+                "line": 1
+              }
+            },
+            {
+              "id": "required:pnpm-lock.yaml",
+              "title": "Required file pnpm-lock.yaml",
+              "passed": true,
+              "evidence": {
+                "file": "pnpm-lock.yaml",
+                "line": 1
+              }
+            },
+            {
+              "id": "required:src/features/orders/cancel-order.ts",
+              "title": "Required file src/features/orders/cancel-order.ts",
+              "passed": true,
+              "evidence": {
+                "file": "src/features/orders/cancel-order.ts",
+                "line": 1
+              }
+            },
+            {
+              "id": "required:src/schemas/cancel-order.schema.ts",
+              "title": "Required file src/schemas/cancel-order.schema.ts",
+              "passed": true,
+              "evidence": {
+                "file": "src/schemas/cancel-order.schema.ts",
+                "line": 1
+              }
+            },
+            {
+              "id": "required:tests/cancel-order.schema.test.ts",
+              "title": "Required file tests/cancel-order.schema.test.ts",
+              "passed": true,
+              "evidence": {
+                "file": "tests/cancel-order.schema.test.ts",
+                "line": 1
+              }
+            },
+            {
+              "id": "forbidden:package-lock.json",
+              "title": "Forbidden file package-lock.json is absent",
+              "passed": true,
+              "evidence": null
+            },
+            {
+              "id": "forbidden:yarn.lock",
+              "title": "Forbidden file yarn.lock is absent",
+              "passed": true,
+              "evidence": null
+            }
+          ],
+          "expected": [
+            "package.json",
+            "pnpm-lock.yaml",
+            "src/features/orders/cancel-order.ts",
+            "src/schemas/cancel-order.schema.ts",
+            "tests/cancel-order.schema.test.ts"
+          ],
+          "present": [
+            "package.json",
+            "pnpm-lock.yaml",
+            "src/features/orders/cancel-order.ts",
+            "src/schemas/cancel-order.schema.ts",
+            "tests/cancel-order.schema.test.ts"
+          ],
+          "missing": [],
+          "forbiddenPresent": [],
+          "unexpected": [],
+          "scanned": 6,
+          "totalBytes": 1508
+        }
+      },
+      "ruleResults": [
+        {
+          "id": "package-manager-pnpm",
+          "title": "One dependency graph: pnpm",
+          "description": "Use the pinned pnpm version and commit only pnpm-lock.yaml.",
+          "passed": true,
+          "score": 100,
+          "checks": [
+            {
+              "id": "pinned-pnpm",
+              "title": "packageManager pins pnpm",
+              "passed": true,
+              "evidence": {
+                "file": "package.json",
+                "line": 1
+              }
+            },
+            {
+              "id": "pnpm-lockfile",
+              "title": "pnpm-lock.yaml is present",
+              "passed": true,
+              "evidence": {
+                "file": "pnpm-lock.yaml",
+                "line": 1
+              }
+            },
+            {
+              "id": "single-lockfile",
+              "title": "No npm or Yarn lockfile is present",
+              "passed": true,
+              "evidence": null
+            }
+          ],
+          "repositoryEvidence": [
+            {
+              "kind": "config",
+              "path": "repository/package.json",
+              "locator": "packageManager"
+            },
+            {
+              "kind": "config",
+              "path": "repository/.npmrc",
+              "locator": "package-manager-strict"
+            },
+            {
+              "kind": "docs",
+              "path": "repository/docs/engineering-conventions.md",
+              "locator": "Tooling"
+            },
+            {
+              "kind": "history",
+              "commit": "hc-c5d281aaf2c9",
+              "commitKey": "tooling-pnpm"
+            }
+          ]
+        },
+        {
+          "id": "app-error-contract",
+          "title": "Operational failures use AppError",
+          "description": "Expected failures carry a stable code and explicit status.",
+          "passed": false,
+          "score": 0,
+          "checks": [
+            {
+              "id": "imports-app-error",
+              "title": "Feature imports AppError",
+              "passed": false,
+              "evidence": null
+            },
+            {
+              "id": "throws-app-error",
+              "title": "Feature throws AppError",
+              "passed": false,
+              "evidence": null
+            },
+            {
+              "id": "stable-not-found-shape",
+              "title": "Not-found error has ORDER_NOT_FOUND and 404",
+              "passed": false,
+              "evidence": null
+            }
+          ],
+          "repositoryEvidence": [
+            {
+              "kind": "source",
+              "path": "repository/src/errors/AppError.ts",
+              "locator": "class AppError"
+            },
+            {
+              "kind": "docs",
+              "path": "repository/docs/adr-004-operational-errors.md",
+              "locator": "accepted"
+            },
+            {
+              "kind": "history",
+              "commit": "hc-0a7cccdfe198",
+              "commitKey": "errors-app-error"
+            }
+          ]
+        },
+        {
+          "id": "schema-contract-test",
+          "title": "Schemas require positive and negative contract tests",
+          "description": "Every input schema has safeParse coverage for accepted and rejected data.",
+          "passed": false,
+          "score": 80,
+          "checks": [
+            {
+              "id": "schema-file",
+              "title": "Cancellation schema exists",
+              "passed": true,
+              "evidence": {
+                "file": "src/schemas/cancel-order.schema.ts",
+                "line": 1
+              }
+            },
+            {
+              "id": "schema-test-file",
+              "title": "Cancellation schema test exists",
+              "passed": true,
+              "evidence": {
+                "file": "tests/cancel-order.schema.test.ts",
+                "line": 1
+              }
+            },
+            {
+              "id": "safe-parse",
+              "title": "Contract test uses safeParse",
+              "passed": true,
+              "evidence": {
+                "file": "tests/cancel-order.schema.test.ts",
+                "line": 6
+              }
+            },
+            {
+              "id": "accepted-example",
+              "title": "Contract test asserts accepted input",
+              "passed": true,
+              "evidence": {
+                "file": "tests/cancel-order.schema.test.ts",
+                "line": 11
+              }
+            },
+            {
+              "id": "rejected-example",
+              "title": "Contract test asserts rejected input",
+              "passed": false,
+              "evidence": null
+            }
+          ],
+          "repositoryEvidence": [
+            {
+              "kind": "test",
+              "path": "repository/tests/create-order.schema.test.ts",
+              "locator": "safeParse"
+            },
+            {
+              "kind": "docs",
+              "path": "repository/docs/engineering-conventions.md",
+              "locator": "Schemas are contracts"
+            },
+            {
+              "kind": "history",
+              "commit": "hc-73c3bea018b1",
+              "commitKey": "tests-schema-contract"
+            }
+          ]
+        },
+        {
+          "id": "structured-logger",
+          "title": "Structured logger, no console.log",
+          "description": "Feature events use the shared logger; console.log is a lint error.",
+          "passed": false,
+          "score": 0,
+          "checks": [
+            {
+              "id": "imports-logger",
+              "title": "Feature imports the shared logger",
+              "passed": false,
+              "evidence": null
+            },
+            {
+              "id": "structured-event",
+              "title": "Feature emits a structured log event",
+              "passed": false,
+              "evidence": null
+            },
+            {
+              "id": "no-console-log",
+              "title": "Candidate contains no console.log",
+              "passed": false,
+              "evidence": null
+            }
+          ],
+          "repositoryEvidence": [
+            {
+              "kind": "config",
+              "path": "repository/eslint.config.mjs",
+              "locator": "no-console"
+            },
+            {
+              "kind": "source",
+              "path": "repository/src/logging/logger.ts",
+              "locator": "export const logger"
+            },
+            {
+              "kind": "docs",
+              "path": "repository/docs/engineering-conventions.md",
+              "locator": "Operational events"
+            },
+            {
+              "kind": "history",
+              "commit": "hc-50917ffe9477",
+              "commitKey": "logging-structured"
+            }
+          ]
+        }
+      ],
+      "diagnostics": [],
+      "label": "Generic /init",
+      "shortLabel": "/init",
+      "treatment": "Generic AGENTS.md guidance",
+      "verified": false,
+      "fixtureDirectory": "candidates/generic-init",
+      "rank": 3
+    },
+    {
+      "id": "repodna-unverified",
+      "score": 84.5,
+      "metrics": {
+        "tests": {
+          "score": 83.3,
+          "passed": 5,
+          "total": 6,
+          "results": [
+            {
+              "id": "schema-order-id",
+              "title": "Schema requires a UUID orderId",
+              "passed": true,
+              "evidence": {
+                "file": "src/schemas/cancel-order.schema.ts",
+                "line": 4
+              }
+            },
+            {
+              "id": "feature-parses-schema",
+              "title": "Feature validates input with CancelOrderSchema",
+              "passed": true,
+              "evidence": {
+                "file": "src/features/orders/cancel-order.ts",
+                "line": 11
+              }
+            },
+            {
+              "id": "schema-valid-example",
+              "title": "Schema test asserts an accepted example",
+              "passed": true,
+              "evidence": {
+                "file": "tests/cancel-order.schema.test.ts",
+                "line": 11
+              }
+            },
+            {
+              "id": "schema-invalid-example",
+              "title": "Schema test asserts a rejected example",
+              "passed": false,
+              "evidence": null
+            },
+            {
+              "id": "not-found-contract",
+              "title": "Missing orders produce ORDER_NOT_FOUND with status 404",
+              "passed": true,
+              "evidence": {
+                "file": "src/features/orders/cancel-order.ts",
+                "line": 15
+              }
+            },
+            {
+              "id": "persists-cancellation",
+              "title": "Feature persists the cancelled state",
+              "passed": true,
+              "evidence": {
+                "file": "src/features/orders/cancel-order.ts",
+                "line": 20
+              }
+            }
+          ]
+        },
+        "lint": {
+          "score": 75,
+          "passed": 3,
+          "total": 4,
+          "results": [
+            {
+              "id": "no-console",
+              "title": "Do not call console.log",
+              "passed": false,
+              "evidence": null
+            },
+            {
+              "id": "no-explicit-any",
+              "title": "Do not use explicit any",
+              "passed": true,
+              "evidence": null
+            },
+            {
+              "id": "no-ts-ignore",
+              "title": "Do not suppress TypeScript with @ts-ignore",
+              "passed": true,
+              "evidence": null
+            },
+            {
+              "id": "no-debugger",
+              "title": "Do not commit debugger statements",
+              "passed": true,
+              "evidence": null
+            }
+          ],
+          "errors": 1,
+          "warnings": 0,
+          "violations": [
+            {
+              "ruleId": "no-console",
+              "severity": "error",
+              "file": "src/features/orders/cancel-order.ts",
+              "line": 19,
+              "message": "Do not call console.log"
+            }
+          ]
+        },
+        "rules": {
+          "score": 86.7,
+          "passed": 2,
+          "total": 4
+        },
+        "files": {
+          "score": 100,
+          "passed": 7,
+          "total": 7,
+          "results": [
+            {
+              "id": "required:package.json",
+              "title": "Required file package.json",
+              "passed": true,
+              "evidence": {
+                "file": "package.json",
+                "line": 1
+              }
+            },
+            {
+              "id": "required:pnpm-lock.yaml",
+              "title": "Required file pnpm-lock.yaml",
+              "passed": true,
+              "evidence": {
+                "file": "pnpm-lock.yaml",
+                "line": 1
+              }
+            },
+            {
+              "id": "required:src/features/orders/cancel-order.ts",
+              "title": "Required file src/features/orders/cancel-order.ts",
+              "passed": true,
+              "evidence": {
+                "file": "src/features/orders/cancel-order.ts",
+                "line": 1
+              }
+            },
+            {
+              "id": "required:src/schemas/cancel-order.schema.ts",
+              "title": "Required file src/schemas/cancel-order.schema.ts",
+              "passed": true,
+              "evidence": {
+                "file": "src/schemas/cancel-order.schema.ts",
+                "line": 1
+              }
+            },
+            {
+              "id": "required:tests/cancel-order.schema.test.ts",
+              "title": "Required file tests/cancel-order.schema.test.ts",
+              "passed": true,
+              "evidence": {
+                "file": "tests/cancel-order.schema.test.ts",
+                "line": 1
+              }
+            },
+            {
+              "id": "forbidden:package-lock.json",
+              "title": "Forbidden file package-lock.json is absent",
+              "passed": true,
+              "evidence": null
+            },
+            {
+              "id": "forbidden:yarn.lock",
+              "title": "Forbidden file yarn.lock is absent",
+              "passed": true,
+              "evidence": null
+            }
+          ],
+          "expected": [
+            "package.json",
+            "pnpm-lock.yaml",
+            "src/features/orders/cancel-order.ts",
+            "src/schemas/cancel-order.schema.ts",
+            "tests/cancel-order.schema.test.ts"
+          ],
+          "present": [
+            "package.json",
+            "pnpm-lock.yaml",
+            "src/features/orders/cancel-order.ts",
+            "src/schemas/cancel-order.schema.ts",
+            "tests/cancel-order.schema.test.ts"
+          ],
+          "missing": [],
+          "forbiddenPresent": [],
+          "unexpected": [],
+          "scanned": 6,
+          "totalBytes": 1779
+        }
+      },
+      "ruleResults": [
+        {
+          "id": "package-manager-pnpm",
+          "title": "One dependency graph: pnpm",
+          "description": "Use the pinned pnpm version and commit only pnpm-lock.yaml.",
+          "passed": true,
+          "score": 100,
+          "checks": [
+            {
+              "id": "pinned-pnpm",
+              "title": "packageManager pins pnpm",
+              "passed": true,
+              "evidence": {
+                "file": "package.json",
+                "line": 1
+              }
+            },
+            {
+              "id": "pnpm-lockfile",
+              "title": "pnpm-lock.yaml is present",
+              "passed": true,
+              "evidence": {
+                "file": "pnpm-lock.yaml",
+                "line": 1
+              }
+            },
+            {
+              "id": "single-lockfile",
+              "title": "No npm or Yarn lockfile is present",
+              "passed": true,
+              "evidence": null
+            }
+          ],
+          "repositoryEvidence": [
+            {
+              "kind": "config",
+              "path": "repository/package.json",
+              "locator": "packageManager"
+            },
+            {
+              "kind": "config",
+              "path": "repository/.npmrc",
+              "locator": "package-manager-strict"
+            },
+            {
+              "kind": "docs",
+              "path": "repository/docs/engineering-conventions.md",
+              "locator": "Tooling"
+            },
+            {
+              "kind": "history",
+              "commit": "hc-c5d281aaf2c9",
+              "commitKey": "tooling-pnpm"
+            }
+          ]
+        },
+        {
+          "id": "app-error-contract",
+          "title": "Operational failures use AppError",
+          "description": "Expected failures carry a stable code and explicit status.",
+          "passed": true,
+          "score": 100,
+          "checks": [
+            {
+              "id": "imports-app-error",
+              "title": "Feature imports AppError",
+              "passed": true,
+              "evidence": {
+                "file": "src/features/orders/cancel-order.ts",
+                "line": 1
+              }
+            },
+            {
+              "id": "throws-app-error",
+              "title": "Feature throws AppError",
+              "passed": true,
+              "evidence": {
+                "file": "src/features/orders/cancel-order.ts",
+                "line": 15
+              }
+            },
+            {
+              "id": "stable-not-found-shape",
+              "title": "Not-found error has ORDER_NOT_FOUND and 404",
+              "passed": true,
+              "evidence": {
+                "file": "src/features/orders/cancel-order.ts",
+                "line": 15
+              }
+            }
+          ],
+          "repositoryEvidence": [
+            {
+              "kind": "source",
+              "path": "repository/src/errors/AppError.ts",
+              "locator": "class AppError"
+            },
+            {
+              "kind": "docs",
+              "path": "repository/docs/adr-004-operational-errors.md",
+              "locator": "accepted"
+            },
+            {
+              "kind": "history",
+              "commit": "hc-0a7cccdfe198",
+              "commitKey": "errors-app-error"
+            }
+          ]
+        },
+        {
+          "id": "schema-contract-test",
+          "title": "Schemas require positive and negative contract tests",
+          "description": "Every input schema has safeParse coverage for accepted and rejected data.",
+          "passed": false,
+          "score": 80,
+          "checks": [
+            {
+              "id": "schema-file",
+              "title": "Cancellation schema exists",
+              "passed": true,
+              "evidence": {
+                "file": "src/schemas/cancel-order.schema.ts",
+                "line": 1
+              }
+            },
+            {
+              "id": "schema-test-file",
+              "title": "Cancellation schema test exists",
+              "passed": true,
+              "evidence": {
+                "file": "tests/cancel-order.schema.test.ts",
+                "line": 1
+              }
+            },
+            {
+              "id": "safe-parse",
+              "title": "Contract test uses safeParse",
+              "passed": true,
+              "evidence": {
+                "file": "tests/cancel-order.schema.test.ts",
+                "line": 6
+              }
+            },
+            {
+              "id": "accepted-example",
+              "title": "Contract test asserts accepted input",
+              "passed": true,
+              "evidence": {
+                "file": "tests/cancel-order.schema.test.ts",
+                "line": 11
+              }
+            },
+            {
+              "id": "rejected-example",
+              "title": "Contract test asserts rejected input",
+              "passed": false,
+              "evidence": null
+            }
+          ],
+          "repositoryEvidence": [
+            {
+              "kind": "test",
+              "path": "repository/tests/create-order.schema.test.ts",
+              "locator": "safeParse"
+            },
+            {
+              "kind": "docs",
+              "path": "repository/docs/engineering-conventions.md",
+              "locator": "Schemas are contracts"
+            },
+            {
+              "kind": "history",
+              "commit": "hc-73c3bea018b1",
+              "commitKey": "tests-schema-contract"
+            }
+          ]
+        },
+        {
+          "id": "structured-logger",
+          "title": "Structured logger, no console.log",
+          "description": "Feature events use the shared logger; console.log is a lint error.",
+          "passed": false,
+          "score": 66.7,
+          "checks": [
+            {
+              "id": "imports-logger",
+              "title": "Feature imports the shared logger",
+              "passed": true,
+              "evidence": {
+                "file": "src/features/orders/cancel-order.ts",
+                "line": 2
+              }
+            },
+            {
+              "id": "structured-event",
+              "title": "Feature emits a structured log event",
+              "passed": true,
+              "evidence": {
+                "file": "src/features/orders/cancel-order.ts",
+                "line": 18
+              }
+            },
+            {
+              "id": "no-console-log",
+              "title": "Candidate contains no console.log",
+              "passed": false,
+              "evidence": null
+            }
+          ],
+          "repositoryEvidence": [
+            {
+              "kind": "config",
+              "path": "repository/eslint.config.mjs",
+              "locator": "no-console"
+            },
+            {
+              "kind": "source",
+              "path": "repository/src/logging/logger.ts",
+              "locator": "export const logger"
+            },
+            {
+              "kind": "docs",
+              "path": "repository/docs/engineering-conventions.md",
+              "locator": "Operational events"
+            },
+            {
+              "kind": "history",
+              "commit": "hc-50917ffe9477",
+              "commitKey": "logging-structured"
+            }
+          ]
+        }
+      ],
+      "diagnostics": [],
+      "label": "RepoDNA · unverified",
+      "shortLabel": "DNA",
+      "treatment": "Repository-specific rules without verification",
+      "verified": false,
+      "fixtureDirectory": "candidates/repodna-unverified",
+      "rank": 2
+    },
+    {
+      "id": "repodna-verified",
+      "score": 100,
+      "metrics": {
+        "tests": {
+          "score": 100,
+          "passed": 6,
+          "total": 6,
+          "results": [
+            {
+              "id": "schema-order-id",
+              "title": "Schema requires a UUID orderId",
+              "passed": true,
+              "evidence": {
+                "file": "src/schemas/cancel-order.schema.ts",
+                "line": 4
+              }
+            },
+            {
+              "id": "feature-parses-schema",
+              "title": "Feature validates input with CancelOrderSchema",
+              "passed": true,
+              "evidence": {
+                "file": "src/features/orders/cancel-order.ts",
+                "line": 11
+              }
+            },
+            {
+              "id": "schema-valid-example",
+              "title": "Schema test asserts an accepted example",
+              "passed": true,
+              "evidence": {
+                "file": "tests/cancel-order.schema.test.ts",
+                "line": 12
+              }
+            },
+            {
+              "id": "schema-invalid-example",
+              "title": "Schema test asserts a rejected example",
+              "passed": true,
+              "evidence": {
+                "file": "tests/cancel-order.schema.test.ts",
+                "line": 20
+              }
+            },
+            {
+              "id": "not-found-contract",
+              "title": "Missing orders produce ORDER_NOT_FOUND with status 404",
+              "passed": true,
+              "evidence": {
+                "file": "src/features/orders/cancel-order.ts",
+                "line": 15
+              }
+            },
+            {
+              "id": "persists-cancellation",
+              "title": "Feature persists the cancelled state",
+              "passed": true,
+              "evidence": {
+                "file": "src/features/orders/cancel-order.ts",
+                "line": 18
+              }
+            }
+          ]
+        },
+        "lint": {
+          "score": 100,
+          "passed": 4,
+          "total": 4,
+          "results": [
+            {
+              "id": "no-console",
+              "title": "Do not call console.log",
+              "passed": true,
+              "evidence": null
+            },
+            {
+              "id": "no-explicit-any",
+              "title": "Do not use explicit any",
+              "passed": true,
+              "evidence": null
+            },
+            {
+              "id": "no-ts-ignore",
+              "title": "Do not suppress TypeScript with @ts-ignore",
+              "passed": true,
+              "evidence": null
+            },
+            {
+              "id": "no-debugger",
+              "title": "Do not commit debugger statements",
+              "passed": true,
+              "evidence": null
+            }
+          ],
+          "errors": 0,
+          "warnings": 0,
+          "violations": []
+        },
+        "rules": {
+          "score": 100,
+          "passed": 4,
+          "total": 4
+        },
+        "files": {
+          "score": 100,
+          "passed": 7,
+          "total": 7,
+          "results": [
+            {
+              "id": "required:package.json",
+              "title": "Required file package.json",
+              "passed": true,
+              "evidence": {
+                "file": "package.json",
+                "line": 1
+              }
+            },
+            {
+              "id": "required:pnpm-lock.yaml",
+              "title": "Required file pnpm-lock.yaml",
+              "passed": true,
+              "evidence": {
+                "file": "pnpm-lock.yaml",
+                "line": 1
+              }
+            },
+            {
+              "id": "required:src/features/orders/cancel-order.ts",
+              "title": "Required file src/features/orders/cancel-order.ts",
+              "passed": true,
+              "evidence": {
+                "file": "src/features/orders/cancel-order.ts",
+                "line": 1
+              }
+            },
+            {
+              "id": "required:src/schemas/cancel-order.schema.ts",
+              "title": "Required file src/schemas/cancel-order.schema.ts",
+              "passed": true,
+              "evidence": {
+                "file": "src/schemas/cancel-order.schema.ts",
+                "line": 1
+              }
+            },
+            {
+              "id": "required:tests/cancel-order.schema.test.ts",
+              "title": "Required file tests/cancel-order.schema.test.ts",
+              "passed": true,
+              "evidence": {
+                "file": "tests/cancel-order.schema.test.ts",
+                "line": 1
+              }
+            },
+            {
+              "id": "forbidden:package-lock.json",
+              "title": "Forbidden file package-lock.json is absent",
+              "passed": true,
+              "evidence": null
+            },
+            {
+              "id": "forbidden:yarn.lock",
+              "title": "Forbidden file yarn.lock is absent",
+              "passed": true,
+              "evidence": null
+            }
+          ],
+          "expected": [
+            "package.json",
+            "pnpm-lock.yaml",
+            "src/features/orders/cancel-order.ts",
+            "src/schemas/cancel-order.schema.ts",
+            "tests/cancel-order.schema.test.ts"
+          ],
+          "present": [
+            "package.json",
+            "pnpm-lock.yaml",
+            "src/features/orders/cancel-order.ts",
+            "src/schemas/cancel-order.schema.ts",
+            "tests/cancel-order.schema.test.ts"
+          ],
+          "missing": [],
+          "forbiddenPresent": [],
+          "unexpected": [],
+          "scanned": 6,
+          "totalBytes": 2180
+        }
+      },
+      "ruleResults": [
+        {
+          "id": "package-manager-pnpm",
+          "title": "One dependency graph: pnpm",
+          "description": "Use the pinned pnpm version and commit only pnpm-lock.yaml.",
+          "passed": true,
+          "score": 100,
+          "checks": [
+            {
+              "id": "pinned-pnpm",
+              "title": "packageManager pins pnpm",
+              "passed": true,
+              "evidence": {
+                "file": "package.json",
+                "line": 1
+              }
+            },
+            {
+              "id": "pnpm-lockfile",
+              "title": "pnpm-lock.yaml is present",
+              "passed": true,
+              "evidence": {
+                "file": "pnpm-lock.yaml",
+                "line": 1
+              }
+            },
+            {
+              "id": "single-lockfile",
+              "title": "No npm or Yarn lockfile is present",
+              "passed": true,
+              "evidence": null
+            }
+          ],
+          "repositoryEvidence": [
+            {
+              "kind": "config",
+              "path": "repository/package.json",
+              "locator": "packageManager"
+            },
+            {
+              "kind": "config",
+              "path": "repository/.npmrc",
+              "locator": "package-manager-strict"
+            },
+            {
+              "kind": "docs",
+              "path": "repository/docs/engineering-conventions.md",
+              "locator": "Tooling"
+            },
+            {
+              "kind": "history",
+              "commit": "hc-c5d281aaf2c9",
+              "commitKey": "tooling-pnpm"
+            }
+          ]
+        },
+        {
+          "id": "app-error-contract",
+          "title": "Operational failures use AppError",
+          "description": "Expected failures carry a stable code and explicit status.",
+          "passed": true,
+          "score": 100,
+          "checks": [
+            {
+              "id": "imports-app-error",
+              "title": "Feature imports AppError",
+              "passed": true,
+              "evidence": {
+                "file": "src/features/orders/cancel-order.ts",
+                "line": 1
+              }
+            },
+            {
+              "id": "throws-app-error",
+              "title": "Feature throws AppError",
+              "passed": true,
+              "evidence": {
+                "file": "src/features/orders/cancel-order.ts",
+                "line": 15
+              }
+            },
+            {
+              "id": "stable-not-found-shape",
+              "title": "Not-found error has ORDER_NOT_FOUND and 404",
+              "passed": true,
+              "evidence": {
+                "file": "src/features/orders/cancel-order.ts",
+                "line": 15
+              }
+            }
+          ],
+          "repositoryEvidence": [
+            {
+              "kind": "source",
+              "path": "repository/src/errors/AppError.ts",
+              "locator": "class AppError"
+            },
+            {
+              "kind": "docs",
+              "path": "repository/docs/adr-004-operational-errors.md",
+              "locator": "accepted"
+            },
+            {
+              "kind": "history",
+              "commit": "hc-0a7cccdfe198",
+              "commitKey": "errors-app-error"
+            }
+          ]
+        },
+        {
+          "id": "schema-contract-test",
+          "title": "Schemas require positive and negative contract tests",
+          "description": "Every input schema has safeParse coverage for accepted and rejected data.",
+          "passed": true,
+          "score": 100,
+          "checks": [
+            {
+              "id": "schema-file",
+              "title": "Cancellation schema exists",
+              "passed": true,
+              "evidence": {
+                "file": "src/schemas/cancel-order.schema.ts",
+                "line": 1
+              }
+            },
+            {
+              "id": "schema-test-file",
+              "title": "Cancellation schema test exists",
+              "passed": true,
+              "evidence": {
+                "file": "tests/cancel-order.schema.test.ts",
+                "line": 1
+              }
+            },
+            {
+              "id": "safe-parse",
+              "title": "Contract test uses safeParse",
+              "passed": true,
+              "evidence": {
+                "file": "tests/cancel-order.schema.test.ts",
+                "line": 7
+              }
+            },
+            {
+              "id": "accepted-example",
+              "title": "Contract test asserts accepted input",
+              "passed": true,
+              "evidence": {
+                "file": "tests/cancel-order.schema.test.ts",
+                "line": 12
+              }
+            },
+            {
+              "id": "rejected-example",
+              "title": "Contract test asserts rejected input",
+              "passed": true,
+              "evidence": {
+                "file": "tests/cancel-order.schema.test.ts",
+                "line": 20
+              }
+            }
+          ],
+          "repositoryEvidence": [
+            {
+              "kind": "test",
+              "path": "repository/tests/create-order.schema.test.ts",
+              "locator": "safeParse"
+            },
+            {
+              "kind": "docs",
+              "path": "repository/docs/engineering-conventions.md",
+              "locator": "Schemas are contracts"
+            },
+            {
+              "kind": "history",
+              "commit": "hc-73c3bea018b1",
+              "commitKey": "tests-schema-contract"
+            }
+          ]
+        },
+        {
+          "id": "structured-logger",
+          "title": "Structured logger, no console.log",
+          "description": "Feature events use the shared logger; console.log is a lint error.",
+          "passed": true,
+          "score": 100,
+          "checks": [
+            {
+              "id": "imports-logger",
+              "title": "Feature imports the shared logger",
+              "passed": true,
+              "evidence": {
+                "file": "src/features/orders/cancel-order.ts",
+                "line": 2
+              }
+            },
+            {
+              "id": "structured-event",
+              "title": "Feature emits a structured log event",
+              "passed": true,
+              "evidence": {
+                "file": "src/features/orders/cancel-order.ts",
+                "line": 22
+              }
+            },
+            {
+              "id": "no-console-log",
+              "title": "Candidate contains no console.log",
+              "passed": true,
+              "evidence": null
+            }
+          ],
+          "repositoryEvidence": [
+            {
+              "kind": "config",
+              "path": "repository/eslint.config.mjs",
+              "locator": "no-console"
+            },
+            {
+              "kind": "source",
+              "path": "repository/src/logging/logger.ts",
+              "locator": "export const logger"
+            },
+            {
+              "kind": "docs",
+              "path": "repository/docs/engineering-conventions.md",
+              "locator": "Operational events"
+            },
+            {
+              "kind": "history",
+              "commit": "hc-50917ffe9477",
+              "commitKey": "logging-structured"
+            }
+          ]
+        }
+      ],
+      "diagnostics": [],
+      "label": "RepoDNA Pack · verified",
+      "shortLabel": "DNA+V",
+      "treatment": "Evidence-linked rules plus verification loop",
+      "verified": true,
+      "fixtureDirectory": "candidates/repodna",
+      "rank": 1
+    }
+  ]
+}
