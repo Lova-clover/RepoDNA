@@ -97,6 +97,8 @@ type Benchmark = {
   summary?: Record<string, unknown>;
 };
 
+const DEFAULT_REPOSITORY_URL = "https://github.com/openai/openai-node";
+
 const demoAnalysis: Analysis = {
   repository: {
     owner: "repodna-labs",
@@ -283,6 +285,32 @@ const pipeline = [
   { id: "promote", label: "Promote", icon: ShieldCheck, detail: "Verified rules only" },
 ];
 
+const LIVE_PIPELINE_LAST_INDEX = 2;
+
+function normalizeConfidence(value: unknown) {
+  const parsed = Number(value ?? 0.8);
+  return Number.isFinite(parsed) ? Math.max(0, Math.min(1, parsed)) : 0.8;
+}
+
+function safeGitHubEvidenceUrl(value: unknown) {
+  if (typeof value !== "string") return undefined;
+  try {
+    const parsed = new URL(value);
+    if (
+      parsed.protocol === "https:" &&
+      ["github.com", "www.github.com", "api.github.com"].includes(parsed.hostname.toLowerCase()) &&
+      parsed.username === "" &&
+      parsed.password === "" &&
+      (parsed.port === "" || parsed.port === "443")
+    ) {
+      return parsed.toString();
+    }
+  } catch {
+    // Invalid source links remain visible as paths without becoming clickable.
+  }
+  return undefined;
+}
+
 function numberMetric(value: unknown, key: "passed" | "total" | "errors" | "unnecessary" | "touched") {
   if (typeof value === "number") return value;
   if (value && typeof value === "object" && key in value) {
@@ -312,7 +340,7 @@ function normalizeRules(value: unknown): Rule[] {
               locator: e.locator ? String(e.locator) : undefined,
               excerpt: e.excerpt ? String(e.excerpt) : undefined,
               sha: e.sha ? String(e.sha) : undefined,
-              url: e.url ? String(e.url) : undefined,
+              url: safeGitHubEvidenceUrl(e.url),
               reason: e.reason ? String(e.reason) : undefined,
             };
           })
@@ -322,7 +350,7 @@ function normalizeRules(value: unknown): Rule[] {
         title: String(item.title ?? "Repository rule"),
         instruction: String(item.instruction ?? item.guidance ?? ""),
         category: item.category ? String(item.category) : "Convention",
-        confidence: Math.max(0, Math.min(1, Number(item.confidence ?? 0.8))),
+        confidence: normalizeConfidence(item.confidence),
         evidence,
         status: evidence.length ? "verified" : "candidate",
       } as Rule;
@@ -394,7 +422,7 @@ function normalizeAnalysis(payload: unknown, repositoryUrl: string): Analysis {
     mode: String(metadata.analysisMode ?? raw.mode ?? envelope.kind ?? "evidence"),
     model: metadata.model ? String(metadata.model) : raw.model ? String(raw.model) : "gpt-5.6",
     generatedAt: metadata.generatedAt ? String(metadata.generatedAt) : new Date().toISOString(),
-    rules: rules.length ? rules : demoAnalysis.rules,
+    rules,
   };
 }
 
@@ -416,7 +444,7 @@ function formatTask(task: Benchmark["task"]) {
 }
 
 export function RepoDNAApp() {
-  const [repositoryUrl, setRepositoryUrl] = useState(demoAnalysis.repository.url);
+  const [repositoryUrl, setRepositoryUrl] = useState(DEFAULT_REPOSITORY_URL);
   const [analysis, setAnalysis] = useState<Analysis>(demoAnalysis);
   const [exportAnalysis, setExportAnalysis] = useState<unknown>(() => createExportAnalysis(demoAnalysis));
   const [benchmark, setBenchmark] = useState<Benchmark>(fallbackBenchmark);
@@ -424,11 +452,15 @@ export function RepoDNAApp() {
   const [selectedCandidateId, setSelectedCandidateId] = useState("repodna-verified");
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [progress, setProgress] = useState(4);
-  const [notice, setNotice] = useState("Loaded signed demo fixture");
+  const [notice, setNotice] = useState("Loaded reproducible demo fixture");
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
+  const [isDownloading, setIsDownloading] = useState(false);
+  const [packError, setPackError] = useState("");
+  const [packStatus, setPackStatus] = useState("Bundled demo pack ready to export");
   const evidenceRef = useRef<HTMLElement>(null);
   const resultsRef = useRef<HTMLElement>(null);
+  const analysisControllerRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -448,10 +480,14 @@ export function RepoDNAApp() {
     };
   }, []);
 
+  useEffect(() => () => {
+    analysisControllerRef.current?.abort();
+  }, []);
+
   useEffect(() => {
     if (!isAnalyzing) return;
     const timer = window.setInterval(() => {
-      setProgress((current) => (current < pipeline.length - 1 ? current + 1 : current));
+      setProgress((current) => (current < LIVE_PIPELINE_LAST_INDEX ? current + 1 : current));
     }, 900);
     return () => window.clearInterval(timer);
   }, [isAnalyzing]);
@@ -470,21 +506,37 @@ export function RepoDNAApp() {
   const verifiedCandidate = benchmark.candidates.find(isVerifiedCandidate) ?? benchmark.candidates.at(-1);
   const improvement = Math.max(0, (verifiedCandidate?.score ?? 0) - (bareCandidate?.score ?? 0));
   const evidenceCount = analysis.rules.reduce((total, rule) => total + rule.evidence.length, 0);
+  const isFixture = analysis.mode === "holdout-fixture";
+  const packFilename = `${analysis.repository.name}-repodna-pack.zip`;
 
   async function analyzeRepository(event: FormEvent) {
     event.preventDefault();
+    if (isAnalyzing) return;
     setError("");
+    setPackError("");
     let parsed: URL;
     try {
       parsed = new URL(repositoryUrl.trim());
-      if (parsed.protocol !== "https:" || parsed.hostname !== "github.com") {
-        throw new Error("Use a public https://github.com/owner/repo URL.");
+      const hostname = parsed.hostname.toLowerCase();
+      const pathParts = parsed.pathname.split("/").filter(Boolean);
+      if (
+        parsed.protocol !== "https:" ||
+        !["github.com", "www.github.com"].includes(hostname) ||
+        parsed.username || parsed.password || parsed.search || parsed.hash ||
+        (parsed.port && parsed.port !== "443") || pathParts.length !== 2
+      ) {
+        throw new Error("Enter a public repository URL in the form https://github.com/owner/repository.");
       }
+      parsed = new URL(`https://github.com/${pathParts[0]}/${pathParts[1].replace(/\.git$/i, "")}`);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Enter a valid public GitHub URL.");
       return;
     }
 
+    analysisControllerRef.current?.abort();
+    const controller = new AbortController();
+    analysisControllerRef.current = controller;
+    let completedProgress = isFixture ? pipeline.length - 1 : LIVE_PIPELINE_LAST_INDEX;
     setProgress(0);
     setIsAnalyzing(true);
     setNotice("Collecting repository evidence");
@@ -493,30 +545,50 @@ export function RepoDNAApp() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ repositoryUrl: parsed.toString() }),
+        signal: controller.signal,
       });
-      const body = (await response.json()) as { error?: string } & Record<string, unknown>;
+      const body = await response.json().catch(() => null) as unknown;
       if (!response.ok) throw new Error(apiErrorMessage(body, "Repository analysis failed."));
+      if (!body || typeof body !== "object" || Array.isArray(body)) {
+        throw new Error("Repository analysis returned an invalid response.");
+      }
       const next = normalizeAnalysis(body, parsed.toString());
+      if (!next.rules.length) {
+        throw new Error("No evidence-linked rules were found. Current results remain available.");
+      }
+      completedProgress = LIVE_PIPELINE_LAST_INDEX;
+      const bodyRecord = body as Record<string, unknown>;
       setAnalysis(next);
-      setExportAnalysis(body.analysis ?? createExportAnalysis(next));
+      setExportAnalysis(bodyRecord.analysis ?? createExportAnalysis(next));
       setSelectedRuleId(next.rules[0]?.id ?? "");
       setNotice(
         /heuristic|fallback/i.test(next.mode ?? "")
           ? "Evidence-only mode — add OPENAI_API_KEY for GPT-5.6 synthesis"
           : `Synthesized with ${next.model ?? "GPT-5.6"}`,
       );
-      window.setTimeout(() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
+      setPackStatus("Evidence-linked pack ready; repository evaluation is still required");
+      window.setTimeout(() => {
+        const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+        resultsRef.current?.scrollIntoView({ behavior, block: "start" });
+      }, 120);
     } catch (cause) {
+      if (cause instanceof DOMException && cause.name === "AbortError") return;
       setError(cause instanceof Error ? cause.message : "Repository analysis failed.");
-      setNotice("Demo fixture remains available");
+      setNotice(isFixture ? "Demo fixture remains available" : "Previous analysis remains available");
     } finally {
-      setProgress(4);
-      setIsAnalyzing(false);
+      if (analysisControllerRef.current === controller) {
+        analysisControllerRef.current = null;
+        setProgress(completedProgress);
+        setIsAnalyzing(false);
+      }
     }
   }
 
   async function downloadPack() {
-    setError("");
+    if (isDownloading) return;
+    setPackError("");
+    setPackStatus("Building ZIP archive…");
+    setIsDownloading(true);
     try {
       const response = await fetch("/api/export", {
         method: "POST",
@@ -524,28 +596,53 @@ export function RepoDNAApp() {
         body: JSON.stringify({ analysis: exportAnalysis ?? createExportAnalysis(analysis) }),
       });
       if (!response.ok) {
-        const body = (await response.json().catch(() => ({}))) as { error?: string };
+        const body = await response.json().catch(() => null) as unknown;
         throw new Error(apiErrorMessage(body, "Pack export failed."));
       }
       const blob = await response.blob();
+      if (!blob.size) throw new Error("Pack export returned an empty archive.");
       const href = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = href;
-      link.download = `${analysis.repository.name}-repodna-pack.zip`;
+      link.download = packFilename;
       document.body.appendChild(link);
       link.click();
       link.remove();
-      URL.revokeObjectURL(href);
-      setNotice("Verified RepoDNA Pack downloaded");
+      window.setTimeout(() => URL.revokeObjectURL(href), 1000);
+      setPackStatus(`Downloaded ${packFilename}`);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Pack export failed.");
+      setPackError(cause instanceof Error ? cause.message : "Pack export failed.");
+      setPackStatus("Pack export did not complete");
+    } finally {
+      setIsDownloading(false);
     }
   }
 
   async function copyInstall() {
-    await navigator.clipboard.writeText("unzip repodna-pack.zip -d . && node .agents/skills/repo-dna/scripts/validate.mjs");
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1600);
+    const command = `unzip "${packFilename}" -d . && node .agents/skills/repo-dna/scripts/validate.mjs`;
+    setPackError("");
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(command);
+      } else {
+        const textarea = document.createElement("textarea");
+        textarea.value = command;
+        textarea.setAttribute("readonly", "");
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.select();
+        const succeeded = document.execCommand("copy");
+        textarea.remove();
+        if (!succeeded) throw new Error("Clipboard access is unavailable.");
+      }
+      setCopied(true);
+      setPackStatus("Install command copied");
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch (cause) {
+      setPackError(cause instanceof Error ? cause.message : "Could not copy the install command.");
+      setPackStatus("Copy did not complete");
+    }
   }
 
   return (
@@ -563,9 +660,9 @@ export function RepoDNAApp() {
           <a href="#evidence">Evidence</a>
           <a href="#pack">Pack</a>
         </nav>
-        <a className="header-link" href="https://github.com" target="_blank" rel="noreferrer">
+        <a className="header-link" href="#experiment" aria-label="Analyze a public GitHub repository">
           <GitFork size={17} />
-          <span>Repository</span>
+          <span>Analyze repo</span>
         </a>
       </header>
 
@@ -581,34 +678,35 @@ export function RepoDNAApp() {
             <span>your agent should know.</span>
           </h1>
           <p className="hero-lede">
-            RepoDNA turns commits, docs, and CI workflows into source-linked agent context — then runs
-            counterfactual evals and promotes only the guidance that measurably helps.
+            RepoDNA compiles commits, docs, and CI workflows into source-linked agent context. Its bundled
+            reproducible fixture demonstrates the counterfactual promotion gate; live packs remain candidates
+            until you run repository-specific evals.
           </p>
           <div className="hero-proof">
             <div>
               <strong>{analysis.rules.length}</strong>
-              <span>verified rules</span>
+              <span>{isFixture ? "fixture rules" : "evidence-linked rules"}</span>
             </div>
             <div>
               <strong>{evidenceCount}</strong>
-              <span>evidence links</span>
+              <span>{isFixture ? "fixture evidence links" : "evidence links"}</span>
             </div>
             <div>
               <strong>+{improvement}</strong>
-              <span>score points</span>
+              <span>fixture score gain</span>
             </div>
           </div>
         </div>
 
-        <div className="compiler-card" aria-label="RepoDNA compiler pipeline">
+        <div className="compiler-card" aria-label="Bundled RepoDNA benchmark fixture">
           <div className="compiler-topline">
             <div className="window-dots" aria-hidden="true">
               <i />
               <i />
               <i />
             </div>
-            <span>repodna / compile</span>
-            <span className="run-id">RUN 07-17-A</span>
+            <span>repodna / fixture</span>
+            <span className="run-id">REPRODUCIBLE RUN</span>
           </div>
           <div className="compiler-body">
             <div className="compiler-command">
@@ -653,11 +751,18 @@ export function RepoDNAApp() {
                 <GitFork size={19} />
                 <input
                   id="repository-url"
+                  type="url"
                   value={repositoryUrl}
-                  onChange={(event) => setRepositoryUrl(event.target.value)}
+                  onChange={(event) => {
+                    setRepositoryUrl(event.target.value);
+                    if (error) setError("");
+                  }}
                   placeholder="https://github.com/owner/repository"
                   spellCheck={false}
                   autoComplete="url"
+                  inputMode="url"
+                  aria-describedby="repository-help repository-status"
+                  required
                 />
                 {repositoryUrl && (
                   <button type="button" className="clear-button" onClick={() => setRepositoryUrl("")} aria-label="Clear URL">
@@ -665,23 +770,25 @@ export function RepoDNAApp() {
                   </button>
                 )}
               </div>
-              <button className="primary-button" type="submit" disabled={isAnalyzing}>
+              <button className="primary-button" type="submit" disabled={isAnalyzing} aria-busy={isAnalyzing}>
                 {isAnalyzing ? <LoaderCircle className="spin" size={18} /> : <Play size={17} fill="currentColor" />}
                 {isAnalyzing ? "Compiling…" : "Compile repository"}
               </button>
             </div>
             <div className="form-meta">
-              <span><LockKeyhole size={13} /> read-only analysis</span>
+              <span id="repository-help"><LockKeyhole size={13} /> read-only analysis</span>
               <span><Clock3 size={13} /> recent history capped</span>
-              <span className="runtime-mode"><Sparkles size={13} /> {notice}</span>
+              <span className="runtime-mode" id="repository-status" role="status" aria-live="polite"><Sparkles size={13} /> {notice}</span>
             </div>
             {error && <div className="error-banner" role="alert">{error}</div>}
           </form>
 
-          <div className="pipeline" aria-label="Analysis pipeline">
+          <div className="pipeline" aria-label="Analysis pipeline" aria-busy={isAnalyzing}>
             {pipeline.map((stage, index) => {
               const Icon = stage.icon;
-              const active = isAnalyzing ? index <= progress : true;
+              const active = isAnalyzing
+                ? index <= progress
+                : isFixture || index <= LIVE_PIPELINE_LAST_INDEX;
               return (
                 <div className={`pipeline-stage ${active ? "is-active" : ""}`} key={stage.id}>
                   <div className="stage-icon"><Icon size={18} /></div>
@@ -697,25 +804,26 @@ export function RepoDNAApp() {
       <section className="evidence-section" id="evidence" ref={evidenceRef}>
         <div className="section-heading light-heading">
           <div>
-            <span className="section-index">02 / PROVENANCE</span>
+            <span className="section-index">02 / PROVENANCE {isFixture ? "· DEMO FIXTURE" : ""}</span>
             <h2>Every rule has receipts.</h2>
           </div>
           <div className="repo-identity">
             <GitCommitHorizontal size={18} />
-            <span>{analysis.repository.owner}/{analysis.repository.name}</span>
+            <span>{isFixture ? "fixture: " : ""}{analysis.repository.owner}/{analysis.repository.name}</span>
             <code>{analysis.repository.revision ?? analysis.repository.defaultBranch ?? "HEAD"}</code>
           </div>
         </div>
 
         <div className="evidence-layout">
-          <div className="rule-list" role="list" aria-label="Extracted rules">
+          <div className="rule-list" role="group" aria-label="Extracted rules">
             {analysis.rules.map((rule, index) => (
               <button
                 type="button"
-                role="listitem"
                 className={`rule-row ${selectedRule?.id === rule.id ? "is-selected" : ""}`}
                 key={rule.id}
                 onClick={() => setSelectedRuleId(rule.id)}
+                aria-pressed={selectedRule?.id === rule.id}
+                aria-controls="rule-details"
               >
                 <span className="rule-number">{String(index + 1).padStart(2, "0")}</span>
                 <span className="rule-copy">
@@ -730,13 +838,18 @@ export function RepoDNAApp() {
           </div>
 
           {selectedRule && (
-            <article className="evidence-card">
+            <article className="evidence-card" id="rule-details">
               <div className="evidence-card-top">
                 <div>
-                  <span className="verified-label"><ShieldCheck size={14} /> verified candidate</span>
+                  <span className="verified-label"><ShieldCheck size={14} /> {isFixture ? "fixture-verified rule" : "evidence-linked candidate"}</span>
                   <h3>{selectedRule.title}</h3>
                 </div>
-                <div className="confidence-ring" style={{ "--score": `${selectedRule.confidence * 360}deg` } as React.CSSProperties}>
+                <div
+                  className="confidence-ring"
+                  style={{ "--score": `${selectedRule.confidence * 360}deg` } as React.CSSProperties}
+                  role="img"
+                  aria-label={`${Math.round(selectedRule.confidence * 100)} percent confidence`}
+                >
                   <span>{Math.round(selectedRule.confidence * 100)}</span>
                 </div>
               </div>
@@ -752,7 +865,14 @@ export function RepoDNAApp() {
                     <div className="source-content">
                       <div className="source-path">
                         <FileCode2 size={15} />
-                        <code>{item.path}</code>
+                        {item.url ? (
+                          <a href={item.url} target="_blank" rel="noreferrer">
+                            <code>{item.path}</code>
+                            <ExternalLink size={12} />
+                          </a>
+                        ) : (
+                          <code>{item.path}</code>
+                        )}
                         {item.locator && <span>{item.locator}</span>}
                       </div>
                       {item.excerpt && <pre>{item.excerpt}</pre>}
@@ -778,7 +898,7 @@ export function RepoDNAApp() {
             <span className="section-index">03 / COUNTERFACTUAL</span>
             <h2>Same task. Same base. Better context.</h2>
           </div>
-          <div className="holdout-chip"><LockKeyhole size={14} /> deterministic hidden grader</div>
+          <div className="holdout-chip"><LockKeyhole size={14} /> bundled reproducible fixture</div>
         </div>
 
         <div className="task-strip">
@@ -798,6 +918,8 @@ export function RepoDNAApp() {
                 key={candidate.id}
                 className={`score-row ${candidate.id === selectedCandidate?.id ? "is-selected" : ""} ${isVerifiedCandidate(candidate) ? "is-verified" : ""}`}
                 onClick={() => setSelectedCandidateId(candidate.id)}
+                aria-pressed={candidate.id === selectedCandidate?.id}
+                aria-controls="benchmark-details"
               >
                 <span className="condition-name">
                   {isVerifiedCandidate(candidate) && <CheckCircle2 size={16} />}
@@ -813,7 +935,7 @@ export function RepoDNAApp() {
           </div>
 
           {selectedCandidate && (
-            <div className="metric-panel">
+            <div className="metric-panel" id="benchmark-details">
               <div className="metric-panel-title">
                 <span>{selectedCandidate.label}</span>
                 <strong>{selectedCandidate.score}<small>/100</small></strong>
@@ -858,20 +980,23 @@ export function RepoDNAApp() {
             validation workflow lives in a native Codex Skill. Everything is reviewable and versionable.
           </p>
           <div className="pack-actions">
-            <button className="download-button" type="button" onClick={downloadPack}>
-              <Download size={18} /> Download RepoDNA Pack
+            <button className="download-button" type="button" onClick={downloadPack} disabled={isDownloading} aria-busy={isDownloading}>
+              {isDownloading ? <LoaderCircle className="spin" size={18} /> : <Download size={18} />}
+              {isDownloading ? "Building pack…" : "Download RepoDNA Pack"}
             </button>
             <button className="secondary-button" type="button" onClick={copyInstall}>
               {copied ? <Check size={18} /> : <Copy size={18} />}
               {copied ? "Copied" : "Copy install command"}
             </button>
           </div>
+          {packError && <div className="pack-error" role="alert">{packError}</div>}
+          <p className="pack-action-status" role="status" aria-live="polite">{packStatus}</p>
         </div>
 
         <div className="pack-card">
           <div className="pack-card-header">
-            <span><PackageCheck size={18} /> {analysis.repository.name}-repodna-pack.zip</span>
-            <span className="pack-status"><ShieldCheck size={14} /> verified</span>
+            <span><PackageCheck size={18} /> {packFilename}</span>
+            <span className="pack-status"><ShieldCheck size={14} /> {isFixture ? "fixture verified" : "review required"}</span>
           </div>
           <div className="file-tree">
             <div><FileText size={16} /><span>AGENTS.md</span><em>always-on map</em></div>
@@ -879,11 +1004,15 @@ export function RepoDNAApp() {
             <div className="nested"><FileCode2 size={16} /><span>SKILL.md</span><em>workflow</em></div>
             <div className="nested folder"><FileText size={16} /><span>references/evidence.md</span><em>{evidenceCount} links</em></div>
             <div className="nested"><TerminalSquare size={16} /><span>scripts/validate.mjs</span><em>deterministic</em></div>
-            <div><Code2 size={16} /><span>repodna.manifest.json</span><em>provenance + eval</em></div>
+            <div><Code2 size={16} /><span>manifest.json</span><em>provenance + eval</em></div>
           </div>
           <div className="pack-seal">
             <div className="seal-icon"><ShieldCheck size={24} /></div>
-            <div><strong>Promotion gate passed</strong><span>{analysis.rules.length}/{analysis.rules.length} rules improved or preserved the holdout score</span></div>
+            {isFixture ? (
+              <div><strong>Fixture promotion gate passed</strong><span>{analysis.rules.length}/{analysis.rules.length} rules improved or preserved the bundled holdout score</span></div>
+            ) : (
+              <div><strong>Repository evaluation required</strong><span>Rules are evidence-linked; validate and evaluate this pack before promotion.</span></div>
+            )}
           </div>
         </div>
       </section>

@@ -15,7 +15,7 @@ These account-bound artifacts must be filled in before the final Devpost submiss
 | Live demo | **[TBD - public HTTPS URL]** |
 | Public YouTube demo (under 3 minutes) | **[TBD - public YouTube URL]** |
 | Source repository | **[TBD - public GitHub URL]** |
-| Primary Codex task/session ID | **[TBD - copy from the primary Build Week task]** |
+| Primary Codex task/session ID | `019f6c40-f058-7df1-9d1c-1cce0f4bd5dc` |
 | Devpost project | **[TBD - submitted Devpost URL]** |
 
 ## What works today
@@ -221,7 +221,7 @@ Codex was the primary implementation environment for the Build Week work. In the
 
 Codex accelerated repository inspection, parallel research, implementation, and verification. Its output was not accepted as proof by itself: code paths were inspected, deterministic tests were added, claims were narrowed to match checked-in evidence, and external-account actions remain subject to entrant review.
 
-Primary Codex task/session ID: **[TBD - insert the exact ID required by the live Devpost form]**.
+Primary Codex task/session ID: `019f6c40-f058-7df1-9d1c-1cce0f4bd5dc`.
 
 ### GPT-5.6 inside the product
 

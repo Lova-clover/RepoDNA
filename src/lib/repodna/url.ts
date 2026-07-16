@@ -20,7 +20,7 @@ export function parsePublicGitHubUrl(input: unknown): ParsedGitHubRepository {
   }
 
   const candidate = input.trim();
-  if (!candidate || candidate !== input.trim()) {
+  if (!candidate || candidate !== input) {
     throw invalidUrl();
   }
 

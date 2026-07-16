@@ -16,7 +16,7 @@
 | Working demo URL | **[TBD - public HTTPS URL]** |
 | Source repository | **[TBD - public GitHub URL]** |
 | Public YouTube demo | **[TBD - public YouTube URL under 3:00]** |
-| Primary Codex task/session ID | **[TBD - exact value accepted by the live form]** |
+| Primary Codex task/session ID | `019f6c40-f058-7df1-9d1c-1cce0f4bd5dc` |
 | Devpost project URL | **[TBD - final submitted URL]** |
 | Submitted release commit/tag | **[TBD - immutable SHA or tag]** |
 
@@ -66,7 +66,7 @@ The GPT-5.6 call uses the OpenAI Responses API with `store: false`, medium reaso
 
 The hidden-contract evaluator is intentionally static. It reads bounded candidate files as data and does not import them, run package scripts, install dependencies, spawn a process, or use the network. Generated history and benchmark reports are deterministic for the checked-in fixture.
 
-Codex was the primary Build Week development environment. It accelerated competition and market research, product reframing, application scaffolding, implementation, test construction, review, and submission documentation. The entrant defined the product goal and working-build requirement and retained final authority over release scope, security posture, public claims, credentials, publishing, and submission. The primary task/session ID will be inserted after it is copied from the Build Week task and validated in the live Devpost form.
+Codex was the primary Build Week development environment. It accelerated competition and market research, product reframing, application scaffolding, implementation, test construction, review, and submission documentation. The entrant defined the product goal and working-build requirement and retained final authority over release scope, security posture, public claims, credentials, publishing, and submission. The primary task/session ID is `019f6c40-f058-7df1-9d1c-1cce0f4bd5dc`; its accepted format must still be validated in the live Devpost form.
 
 ## How Codex and GPT-5.6 contributed
 

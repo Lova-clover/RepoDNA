@@ -37,22 +37,39 @@ test("server-renders the RepoDNA product shell", async () => {
   assert.match(html, /Source files are treated as untrusted evidence/i);
   assert.match(html, /id="evidence"/i);
   assert.match(html, /id="pack"/i);
-  assert.match(html, /Loaded signed demo fixture/i);
-  assert.match(html, /property="og:image" content="http:\/\/localhost:3000\/og\.png"/i);
-  assert.match(html, /name="twitter:image" content="http:\/\/localhost:3000\/og\.png"/i);
-  assert.match(html, /rel="icon" href="(?:http:\/\/localhost:3000)?\/favicon\.svg"/i);
+  assert.match(html, /Loaded reproducible demo fixture/i);
+  assert.match(html, /value="https:\/\/github\.com\/openai\/openai-node"/i);
+  assert.match(html, /fixture rules/i);
+  assert.match(html, /fixture evidence links/i);
+  assert.match(html, /fixture score gain/i);
+  assert.match(html, /bundled reproducible fixture/i);
+  assert.match(html, /live packs remain candidates/i);
+  assert.match(html, /<span>manifest\.json<\/span>/i);
+  assert.match(html, /aria-label="Analyze a public GitHub repository"/i);
+  assert.match(html, /aria-pressed="true"/i);
+  assert.match(html, /property="og:image" content="https:\/\/repodna-build-week-2026\.woeg0219\.chatgpt\.site\/og\.png"/i);
+  assert.match(html, /property="og:image:width" content="1672"/i);
+  assert.match(html, /property="og:image:height" content="941"/i);
+  assert.match(html, /property="og:url" content="https:\/\/repodna-build-week-2026\.woeg0219\.chatgpt\.site\/?"/i);
+  assert.match(html, /name="twitter:image" content="https:\/\/repodna-build-week-2026\.woeg0219\.chatgpt\.site\/og\.png"/i);
+  assert.match(html, /rel="icon" href="https:\/\/repodna-build-week-2026\.woeg0219\.chatgpt\.site\/favicon\.svg"/i);
   assert.match(html, /indexed 5 history snapshots before holdout boundary/i);
   assert.match(html, /class="delta-pill">\+<!-- -->65<\/div>/i);
   assert.match(html, /<span>VERIFIED PACK<\/span><strong>100<\/strong>/i);
   assert.doesNotMatch(html, /indexed 42 commits|class="delta-pill">\+<!-- -->54<\/div>/i);
   assert.doesNotMatch(html, /Your site is taking shape|Codex is working|react-loading-skeleton/i);
+  assert.doesNotMatch(html, /Loaded signed demo fixture/i);
+  assert.doesNotMatch(html, /repodna\.manifest\.json/i);
+  assert.doesNotMatch(html, /eval-verified context|A verified RepoDNA Pack/i);
+  assert.doesNotMatch(html, /href="https:\/\/github\.com"/i);
 });
 
 test("keeps product wiring free of starter-preview references", async () => {
-  const [page, layout, packageJson] = await Promise.all([
+  const [page, layout, packageJson, exportBuilder] = await Promise.all([
     readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/layout.tsx", import.meta.url), "utf8"),
     readFile(new URL("../package.json", import.meta.url), "utf8"),
+    readFile(new URL("../app/components/createExportAnalysis.ts", import.meta.url), "utf8"),
   ]);
 
   assert.match(page, /RepoDNAApp/);
@@ -60,4 +77,6 @@ test("keeps product wiring free of starter-preview references", async () => {
   assert.match(layout, /themeColor:\s*"#0a0c0b"/);
   assert.doesNotMatch(`${page}\n${layout}`, /_sites-preview|SkeletonPreview|codex-preview/);
   assert.doesNotMatch(packageJson, /react-loading-skeleton/);
+  assert.match(exportBuilder, /model:\s*analysis\.mode === "openai"\s*\?\s*\(analysis\.model \?\? "gpt-5\.6"\)\s*:\s*null/);
+  assert.doesNotMatch(exportBuilder, /\bsigned\b/i);
 });

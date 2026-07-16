@@ -135,7 +135,7 @@ Qodo, Greptile, GitHub Copilot, Claude Code, Cursor, CodeRabbit, and Codex itsel
 
 | Requirement | Evidence | Final gate |
 | --- | --- | --- |
-| Built with Codex | Primary Build Week task, dated repository work, README collaboration account | Insert exact task/session ID **TBD** |
+| Built with Codex | Primary Build Week task, dated repository work, README collaboration account | Task/session ID `019f6c40-f058-7df1-9d1c-1cce0f4bd5dc` |
 | Uses Codex meaningfully | Exports Codex-native `AGENTS.md` and `.agents/skills/repo-dna/SKILL.md`; Codex drove implementation workflow | Show Pack and primary task in video |
 | Uses GPT-5.6 meaningfully | Runtime repository analysis in `app/api/analyze/route.ts` and `src/lib/repodna/openai.ts` | Capture one deployed successful run **TBD** |
 
@@ -144,7 +144,7 @@ Qodo, Greptile, GitHub Copilot, Claude Code, Cursor, CodeRabbit, and Codex itsel
 - [ ] Public deployment: **[TBD]**
 - [ ] Public source repository: **[TBD]**
 - [ ] Public YouTube video under 3:00: **[TBD]**
-- [ ] Primary Codex task/session ID: **[TBD]**
+- [ ] Primary Codex task/session ID: `019f6c40-f058-7df1-9d1c-1cce0f4bd5dc` (confirm the accepted format in the live form)
 - [ ] Submitted commit/tag: **[TBD]**
 - [ ] Screenshot set completed from the submitted release.
 - [ ] Verification log attached or linked from the submitted commit.

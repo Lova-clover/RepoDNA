@@ -1,3 +1,4 @@
+import { readBoundedResponseText } from "./bounded";
 import { RepoDNAError } from "./errors";
 import type {
   Evidence,
@@ -12,6 +13,11 @@ const GITHUB_API_VERSION = "2022-11-28";
 const MAX_EXCERPT_CHARS = 10_000;
 const MAX_TOTAL_EVIDENCE_CHARS = 120_000;
 const MAX_FETCHED_FILE_BYTES = 96_000;
+const MAX_REPOSITORY_RESPONSE_BYTES = 256_000;
+const MAX_README_RESPONSE_BYTES = 2_000_000;
+const MAX_TREE_RESPONSE_BYTES = 12_000_000;
+const MAX_COMMITS_RESPONSE_BYTES = 2_000_000;
+const FILE_FETCH_CONCURRENCY = 4;
 
 interface GitHubRepositoryResponse {
   full_name: string;
@@ -90,7 +96,9 @@ export async function collectGitHubEvidence(
 ): Promise<GitHubEvidenceResult> {
   const client = createGitHubClient(options.fetch, options.token, options.signal);
   const repoPath = `/repos/${encodeURIComponent(parsed.owner)}/${encodeURIComponent(parsed.repo)}`;
-  const rawRepository = await client.json<GitHubRepositoryResponse>(repoPath);
+  const rawRepository = await client.json<GitHubRepositoryResponse>(repoPath, {
+    maxBytes: MAX_REPOSITORY_RESPONSE_BYTES,
+  });
 
   if (!rawRepository) {
     throw new RepoDNAError(
@@ -102,9 +110,9 @@ export async function collectGitHubEvidence(
 
   if (rawRepository.private) {
     throw new RepoDNAError(
-      "GITHUB_PRIVATE_REPOSITORY",
-      "RepoDNA only analyzes public GitHub repositories.",
-      400,
+      "GITHUB_NOT_FOUND",
+      "The public GitHub repository was not found.",
+      404,
     );
   }
 
@@ -113,12 +121,17 @@ export async function collectGitHubEvidence(
   const drafts: EvidenceDraft[] = [repositoryEvidence(repository)];
 
   const [readmeResult, treeResult, commitsResult] = await Promise.allSettled([
-    client.json<GitHubReadmeResponse>(`${repoPath}/readme`, true),
+    client.json<GitHubReadmeResponse>(`${repoPath}/readme`, {
+      allow404: true,
+      maxBytes: MAX_README_RESPONSE_BYTES,
+    }),
     client.json<GitHubTreeResponse>(
       `${repoPath}/git/trees/${encodeURIComponent(repository.defaultBranch)}?recursive=1`,
+      { maxBytes: MAX_TREE_RESPONSE_BYTES },
     ),
     client.json<GitHubCommitResponse[]>(
       `${repoPath}/commits?sha=${encodeURIComponent(repository.defaultBranch)}&per_page=10`,
+      { maxBytes: MAX_COMMITS_RESPONSE_BYTES },
     ),
   ]);
 
@@ -148,8 +161,10 @@ export async function collectGitHubEvidence(
   }
 
   if (selectedFiles.length > 0) {
-    const fileResults = await Promise.allSettled(
-      selectedFiles.map(async (file): Promise<EvidenceDraft> => {
+    const fileResults = await mapSettledWithConcurrency(
+      selectedFiles,
+      FILE_FETCH_CONCURRENCY,
+      async (file): Promise<EvidenceDraft> => {
         const sourceUrl = githubFileUrl(repository, file.path);
         if ((file.size ?? 0) > MAX_FETCHED_FILE_BYTES) {
           return {
@@ -162,10 +177,21 @@ export async function collectGitHubEvidence(
           };
         }
 
-        const encodedPath = file.path.split("/").map(encodeURIComponent).join("/");
+        if (!file.sha) {
+          return {
+            kind: file.kind,
+            title: fileTitle(file.kind, file.path),
+            path: file.path,
+            url: sourceUrl,
+            sha: null,
+            excerpt: `File exists at ${file.path}; content omitted because GitHub did not provide an immutable blob SHA.`,
+          };
+        }
+
         const content = await client.text(
-          `${repoPath}/contents/${encodedPath}?ref=${encodeURIComponent(repository.defaultBranch)}`,
+          `${repoPath}/git/blobs/${encodeURIComponent(file.sha)}`,
           "application/vnd.github.raw+json",
+          MAX_FETCHED_FILE_BYTES,
         );
         return {
           kind: file.kind,
@@ -175,7 +201,7 @@ export async function collectGitHubEvidence(
           sha: file.sha ?? null,
           excerpt: content,
         };
-      }),
+      },
     );
 
     for (let index = 0; index < fileResults.length; index += 1) {
@@ -232,11 +258,18 @@ function createGitHubClient(fetcher: FetchLike, token?: string, signal?: AbortSi
   };
 
   return {
-    async json<T>(path: string, allow404 = false): Promise<T | null> {
-      const response = await request(path, "application/vnd.github+json", allow404);
+    async json<T>(
+      path: string,
+      options: { allow404?: boolean; maxBytes: number },
+    ): Promise<T | null> {
+      const response = await request(
+        path,
+        "application/vnd.github+json",
+        options.allow404 ?? false,
+      );
       if (!response) return null;
       try {
-        return (await response.json()) as T;
+        return JSON.parse(await readBoundedResponseText(response, options.maxBytes)) as T;
       } catch {
         throw new RepoDNAError(
           "GITHUB_UNAVAILABLE",
@@ -245,9 +278,9 @@ function createGitHubClient(fetcher: FetchLike, token?: string, signal?: AbortSi
         );
       }
     },
-    async text(path: string, accept: string): Promise<string> {
+    async text(path: string, accept: string, maxBytes: number): Promise<string> {
       const response = await request(path, accept);
-      return response ? response.text() : "";
+      return response ? readBoundedResponseText(response, maxBytes) : "";
     },
   };
 }
@@ -260,7 +293,12 @@ function githubResponseError(response: Response): RepoDNAError {
       404,
     );
   }
-  if (response.status === 403 && response.headers.get("x-ratelimit-remaining") === "0") {
+  if (
+    response.status === 429 ||
+    (response.status === 403 &&
+      (response.headers.get("x-ratelimit-remaining") === "0" ||
+        response.headers.has("retry-after")))
+  ) {
     return new RepoDNAError(
       "GITHUB_RATE_LIMITED",
       "GitHub's API rate limit was reached. Add GITHUB_TOKEN or try again later.",
@@ -463,4 +501,33 @@ function truncate(value: string, maxLength: number): string {
 
 function finiteNonNegative(value: unknown): number {
   return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : 0;
+}
+
+async function mapSettledWithConcurrency<T, R>(
+  items: T[],
+  concurrency: number,
+  operation: (item: T) => Promise<R>,
+): Promise<PromiseSettledResult<R>[]> {
+  const results = new Array<PromiseSettledResult<R>>(items.length);
+  let cursor = 0;
+
+  const worker = async () => {
+    while (cursor < items.length) {
+      const index = cursor;
+      cursor += 1;
+      try {
+        results[index] = {
+          status: "fulfilled",
+          value: await operation(items[index]),
+        };
+      } catch (reason) {
+        results[index] = { status: "rejected", reason };
+      }
+    }
+  };
+
+  await Promise.all(
+    Array.from({ length: Math.min(concurrency, items.length) }, () => worker()),
+  );
+  return results;
 }

@@ -1,7 +1,9 @@
+import { readBoundedResponseText } from "./bounded";
 import type { Evidence, FetchLike, RepositoryIdentity } from "./types";
 
 const OPENAI_RESPONSES_URL = "https://api.openai.com/v1/responses";
 const MAX_MODEL_EVIDENCE_CHARS = 80_000;
+const MAX_OPENAI_RESPONSE_BYTES = 1_000_000;
 
 const RULE_SCHEMA = {
   type: "object",
@@ -97,7 +99,9 @@ export async function requestStructuredAnalysis(options: {
 
   let payload: unknown;
   try {
-    payload = await response.json();
+    payload = JSON.parse(
+      await readBoundedResponseText(response, MAX_OPENAI_RESPONSE_BYTES),
+    ) as unknown;
   } catch {
     throw new Error("OpenAI Responses API returned unreadable JSON.");
   }

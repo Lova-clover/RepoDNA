@@ -13,7 +13,7 @@ async function getWorker() {
   return workerPromise;
 }
 
-async function callApi(path, body, mockFetch) {
+async function callApi(path, body, mockFetch, headers = { "content-type": "application/json" }) {
   const worker = await getWorker();
   const originalFetch = globalThis.fetch;
   globalThis.fetch = mockFetch;
@@ -21,7 +21,7 @@ async function callApi(path, body, mockFetch) {
     return await worker.fetch(
       new Request(`http://localhost${path}`, {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers,
         body: JSON.stringify(body),
       }),
       {
@@ -99,9 +99,9 @@ Use the checked-in package scripts and contribution guide.`;
         ),
       );
     }
-    if (url.includes("/contents/package.json?")) return new Response(packageJson);
-    if (url.includes("/contents/docs/CONTRIBUTING.md?")) return new Response(docs);
-    if (url.includes("/contents/.github/workflows/ci.yml?")) return new Response(workflow);
+    if (url.endsWith("/git/blobs/package-sha")) return new Response(packageJson);
+    if (url.endsWith("/git/blobs/docs-sha")) return new Response(docs);
+    if (url.endsWith("/git/blobs/workflow-sha")) return new Response(workflow);
     if (url === "https://api.openai.com/v1/responses" && openaiRules) {
       return Response.json({
         id: "resp_fixture",
@@ -319,4 +319,143 @@ test("refuses export when a rule cites unknown evidence", { concurrency: false }
   assert.equal(response.status, 400);
   const error = await response.json();
   assert.equal(error.error.code, "INVALID_ANALYSIS");
+});
+
+test("rejects surrounding URL whitespace and non-JSON request media types before fetching", { concurrency: false }, async () => {
+  for (const [repositoryUrl, headers, expectedStatus] of [
+    [" https://github.com/openai/repo", { "content-type": "application/json" }, 400],
+    ["https://github.com/openai/repo", { "content-type": "text/plain" }, 415],
+  ]) {
+    let fetchCount = 0;
+    const response = await callApi(
+      "/api/analyze",
+      { repositoryUrl },
+      async () => {
+        fetchCount += 1;
+        return new Response("unexpected");
+      },
+      headers,
+    );
+    assert.equal(response.status, expectedStatus);
+    assert.equal(fetchCount, 0);
+    const payload = await response.json();
+    assert.equal(payload.error.code, expectedStatus === 415 ? "INVALID_REQUEST" : "INVALID_GITHUB_URL");
+  }
+});
+
+test("rejects oversized streamed JSON bodies before repository fetching", { concurrency: false }, async () => {
+  let fetchCount = 0;
+  const response = await callApi(
+    "/api/analyze",
+    { repositoryUrl: "https://github.com/openai/repo", padding: "x".repeat(9_000) },
+    async () => {
+      fetchCount += 1;
+      return new Response("unexpected");
+    },
+  );
+  assert.equal(response.status, 413);
+  assert.equal(fetchCount, 0);
+  assert.equal((await response.json()).error.code, "INVALID_REQUEST");
+});
+
+test("does not disclose private repository existence through a privileged GitHub token", { concurrency: false }, async () => {
+  let fetchCount = 0;
+  const response = await callApi(
+    "/api/analyze",
+    { repositoryUrl: "https://github.com/acme/private-repo" },
+    async () => {
+      fetchCount += 1;
+      return Response.json({ private: true });
+    },
+  );
+  assert.equal(response.status, 404);
+  assert.equal(fetchCount, 1);
+  assert.equal((await response.json()).error.code, "GITHUB_NOT_FOUND");
+});
+
+test("maps GitHub primary and secondary throttling to a retryable 429", { concurrency: false }, async () => {
+  for (const responseFactory of [
+    () => Response.json({}, { status: 429 }),
+    () => Response.json({}, { status: 403, headers: { "retry-after": "30" } }),
+  ]) {
+    const response = await callApi(
+      "/api/analyze",
+      { repositoryUrl: "https://github.com/openai/rate-limited" },
+      async () => responseFactory(),
+    );
+    assert.equal(response.status, 429);
+    assert.equal((await response.json()).error.code, "GITHUB_RATE_LIMITED");
+  }
+});
+
+test("bounds GitHub API response allocation before parsing", { concurrency: false }, async () => {
+  const response = await callApi(
+    "/api/analyze",
+    { repositoryUrl: "https://github.com/openai/oversized" },
+    async () => new Response("{}", { headers: { "content-length": "300000" } }),
+  );
+  assert.equal(response.status, 502);
+  assert.equal((await response.json()).error.code, "GITHUB_UNAVAILABLE");
+});
+
+test("fetches selected evidence by immutable blob SHA rather than a mutable branch path", { concurrency: false }, async () => {
+  const analyzed = await analyzeWithFallback();
+  assert.equal(analyzed.response.status, 200);
+  const urls = analyzed.fixture.calls.map((call) => call.url);
+  assert.ok(urls.some((url) => url.endsWith("/git/blobs/package-sha")));
+  assert.ok(urls.some((url) => url.endsWith("/git/blobs/docs-sha")));
+  assert.ok(urls.every((url) => !url.includes("/contents/")));
+});
+
+test("redacts credential-shaped fetch failures from public fallback metadata", { concurrency: false }, async () => {
+  const oldKey = process.env.OPENAI_API_KEY;
+  const secret = "sk-supersecretvalue123";
+  process.env.OPENAI_API_KEY = "test-key";
+  const fixture = githubFixture();
+  try {
+    const response = await callApi(
+      "/api/analyze",
+      { repositoryUrl: "https://github.com/openai/repodna-fixture" },
+      async (input, init) => {
+        if (String(input) === "https://api.openai.com/v1/responses") {
+          throw new Error(`Authorization: Bearer ${secret}`);
+        }
+        return fixture.mockFetch(input, init);
+      },
+    );
+    assert.equal(response.status, 200);
+    const payload = await response.json();
+    assert.equal(payload.analysis.metadata.analysisMode, "heuristic-fallback");
+    assert.match(payload.analysis.metadata.fallbackReason, /\[redacted\]/i);
+    assert.doesNotMatch(payload.analysis.metadata.fallbackReason, /supersecretvalue/i);
+  } finally {
+    if (oldKey === undefined) delete process.env.OPENAI_API_KEY;
+    else process.env.OPENAI_API_KEY = oldKey;
+  }
+});
+
+test("strict export metadata accepts ISO offsets and rejects contradictory fallback state", { concurrency: false }, async () => {
+  const analyzed = await analyzeWithFallback();
+  const payload = await analyzed.response.json();
+  const offsetAnalysis = structuredClone(payload.analysis);
+  offsetAnalysis.metadata.generatedAt = "2026-07-17T09:00:00+09:00";
+  for (const evidence of offsetAnalysis.evidence) {
+    evidence.observedAt = "2026-07-17T09:00:00+09:00";
+  }
+  const accepted = await callApi(
+    "/api/export",
+    { analysis: offsetAnalysis },
+    async () => { throw new Error("export must not use the network"); },
+  );
+  assert.equal(accepted.status, 200);
+
+  const contradictory = structuredClone(payload.analysis);
+  contradictory.metadata.fallback = false;
+  const rejected = await callApi(
+    "/api/export",
+    { analysis: contradictory },
+    async () => { throw new Error("export must not use the network"); },
+  );
+  assert.equal(rejected.status, 400);
+  assert.equal((await rejected.json()).error.code, "INVALID_ANALYSIS");
 });

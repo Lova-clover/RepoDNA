@@ -113,19 +113,7 @@ export function assertValidAnalysis(value: unknown): asserts value is Analysis {
     ruleIds.add(rule.id);
   }
 
-  if (!isRecord(value.metadata)) invalid();
-  if (
-    !["openai", "heuristic-fallback"].includes(String(value.metadata.analysisMode)) ||
-    typeof value.metadata.fallback !== "boolean" ||
-    value.metadata.evidenceCount !== value.evidence.length ||
-    value.metadata.githubApiVersion !== "2022-11-28" ||
-    value.metadata.promptInjectionBoundary !== "repository-content-is-untrusted-data" ||
-    !boundedString(value.metadata.generatedAt, 1, 100) ||
-    !Array.isArray(value.metadata.warnings) ||
-    value.metadata.warnings.some((warning) => !boundedString(warning, 0, 500))
-  ) {
-    invalid();
-  }
+  if (!isValidAnalysisMetadata(value.metadata, value.evidence.length)) invalid();
 }
 
 function renderAgents(analysis: Analysis): string {
@@ -264,6 +252,40 @@ if (failures.length > 0) {
 `;
 }
 
+function isValidAnalysisMetadata(value: unknown, evidenceCount: number): boolean {
+  if (!isRecord(value)) return false;
+  const warnings = value.warnings;
+  const commonFieldsAreValid =
+    value.evidenceCount === evidenceCount &&
+    value.githubApiVersion === "2022-11-28" &&
+    value.promptInjectionBoundary === "repository-content-is-untrusted-data" &&
+    isIsoTimestamp(value.generatedAt) &&
+    Array.isArray(warnings) &&
+    warnings.length <= 32 &&
+    warnings.every((warning) => boundedString(warning, 0, 500));
+  if (!commonFieldsAreValid) return false;
+
+  if (value.analysisMode === "openai") {
+    return (
+      value.fallback === false &&
+      value.fallbackReason === null &&
+      boundedString(value.model, 1, 100) &&
+      (value.responseId === null || boundedString(value.responseId, 1, 200))
+    );
+  }
+
+  if (value.analysisMode === "heuristic-fallback") {
+    return (
+      value.fallback === true &&
+      boundedString(value.fallbackReason, 1, 500) &&
+      value.model === null &&
+      value.responseId === null
+    );
+  }
+
+  return false;
+}
+
 function isEvidence(value: unknown): value is Evidence {
   if (!isRecord(value) || !/^E\d{3}$/.test(String(value.id))) return false;
   if (!isRecord(value.source)) return false;
@@ -271,7 +293,7 @@ function isEvidence(value: unknown): value is Evidence {
     ["repository", "readme", "documentation", "package", "workflow", "commit"].includes(String(value.kind)) &&
     boundedString(value.title, 1, 240) &&
     boundedString(value.excerpt, 1, 20_000) &&
-    boundedString(value.observedAt, 1, 100) &&
+    isIsoTimestamp(value.observedAt) &&
     value.provenance === "github-rest" &&
     (value.source.path === null || boundedString(value.source.path, 1, 500)) &&
     safeGitHubUrl(value.source.url, ["github.com", "www.github.com", "api.github.com"]) &&
@@ -291,15 +313,28 @@ function isRule(value: unknown): value is Rule {
     Array.isArray(value.evidenceIds) &&
     value.evidenceIds.length > 0 &&
     value.evidenceIds.length <= 8 &&
+    new Set(value.evidenceIds).size === value.evidenceIds.length &&
     value.evidenceIds.every((id) => typeof id === "string")
   );
 }
 
 function safeGitHubUrl(value: unknown, hosts: string[]): boolean {
-  if (typeof value !== "string" || value.length > 1_000) return false;
+  if (
+    typeof value !== "string" ||
+    value.length > 1_000 ||
+    /[\u0000-\u0020\u007F]/.test(value)
+  ) return false;
   try {
     const url = new URL(value);
-    return url.protocol === "https:" && hosts.includes(url.hostname.toLowerCase()) && !url.username && !url.password;
+    return (
+      url.protocol === "https:" &&
+      hosts.includes(url.hostname.toLowerCase()) &&
+      url.port === "" &&
+      url.search === "" &&
+      url.hash === "" &&
+      !url.username &&
+      !url.password
+    );
   } catch {
     return false;
   }
@@ -307,6 +342,14 @@ function safeGitHubUrl(value: unknown, hosts: string[]): boolean {
 
 function boundedString(value: unknown, min: number, max: number): value is string {
   return typeof value === "string" && value.length >= min && value.length <= max;
+}
+
+function isIsoTimestamp(value: unknown): value is string {
+  if (!boundedString(value, 20, 40)) return false;
+  if (
+    !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(value)
+  ) return false;
+  return Number.isFinite(Date.parse(value));
 }
 
 function inline(value: string): string {

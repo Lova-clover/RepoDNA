@@ -48,7 +48,7 @@ const allowedCategories = new Set([
 ]);
 
 /**
- * Converts the signed, bundled demo into the same validated schema emitted by
+ * Converts the bundled reproducible demo into the same validated schema emitted by
  * /api/analyze. Live API results are exported directly and do not use this path.
  */
 export function createExportAnalysis(analysis: ExportableClientAnalysis): Record<string, unknown> {
@@ -99,7 +99,7 @@ export function createExportAnalysis(analysis: ExportableClientAnalysis): Record
       htmlUrl: analysis.repository.url,
       apiUrl: `https://api.github.com/repos/${encodeURIComponent(analysis.repository.owner)}/${encodeURIComponent(analysis.repository.name)}`,
       defaultBranch,
-      description: "RepoDNA signed demonstration fixture",
+      description: "RepoDNA bundled reproducible demonstration fixture",
       language: "TypeScript",
       topics: ["codex", "agent-context", "evals"],
       license: "MIT",
@@ -107,14 +107,14 @@ export function createExportAnalysis(analysis: ExportableClientAnalysis): Record
       forks: 0,
       updatedAt: generatedAt,
     },
-    summary: "A signed RepoDNA demonstration compiling repository history into evidence-linked, eval-verified agent context.",
+    summary: "A bundled reproducible RepoDNA demonstration compiling repository history into evidence-linked, eval-verified agent context.",
     rules,
     evidence,
     metadata: {
       analysisMode: analysis.mode === "openai" ? "openai" : "heuristic-fallback",
       fallback: analysis.mode !== "openai",
-      fallbackReason: analysis.mode === "openai" ? null : "Signed deterministic demonstration fixture.",
-      model: analysis.model ?? "gpt-5.6",
+      fallbackReason: analysis.mode === "openai" ? null : "Bundled reproducible demonstration fixture.",
+      model: analysis.mode === "openai" ? (analysis.model ?? "gpt-5.6") : null,
       responseId: null,
       generatedAt,
       evidenceCount: evidence.length,
@@ -153,7 +153,12 @@ function safeEvidenceUrl(
   if (candidate) {
     try {
       const parsed = new URL(candidate);
-      if (parsed.protocol === "https:" && ["github.com", "www.github.com", "api.github.com"].includes(parsed.hostname)) {
+      if (
+        parsed.protocol === "https:" &&
+        ["github.com", "www.github.com", "api.github.com"].includes(parsed.hostname.toLowerCase()) &&
+        parsed.username === "" && parsed.password === "" &&
+        (parsed.port === "" || parsed.port === "443")
+      ) {
         return parsed.toString();
       }
     } catch {

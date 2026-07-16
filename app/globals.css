@@ -13,6 +13,7 @@
   --muted: #9da49e;
   --line-dark: rgba(255, 255, 255, 0.13);
   --line-light: rgba(10, 12, 11, 0.16);
+  --focus: #1683a0;
   --font-sans: "Segoe UI", "Inter", "Helvetica Neue", Arial, sans-serif;
   --font-mono: "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
 }
@@ -49,7 +50,7 @@ a {
 button:focus-visible,
 a:focus-visible,
 input:focus-visible {
-  outline: 3px solid var(--cyan);
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
 
@@ -65,7 +66,11 @@ pre {
 
 main {
   min-height: 100vh;
-  overflow: hidden;
+  overflow-x: clip;
+}
+
+[id] {
+  scroll-margin-top: 86px;
 }
 
 .site-header {
@@ -98,6 +103,7 @@ main {
   gap: 10px;
   letter-spacing: -0.02em;
   justify-self: start;
+  min-height: 44px;
 }
 
 .brand-mark {
@@ -154,6 +160,8 @@ main {
   font-weight: 650;
   gap: 8px;
   justify-self: end;
+  min-height: 44px;
+  min-width: 44px;
   padding: 9px 13px;
 }
 
@@ -521,8 +529,10 @@ main {
   color: #697069;
   cursor: pointer;
   display: flex;
+  height: 44px;
   justify-content: center;
-  padding: 7px;
+  min-width: 44px;
+  padding: 0;
 }
 
 .primary-button,
@@ -551,7 +561,9 @@ main {
   background: #222722;
 }
 
-.primary-button:disabled {
+.primary-button:disabled,
+.download-button:disabled,
+.secondary-button:disabled {
   cursor: wait;
   opacity: 0.72;
 }
@@ -896,6 +908,19 @@ main {
   font-weight: 650;
 }
 
+.source-path a {
+  align-items: center;
+  display: inline-flex;
+  gap: 5px;
+  text-decoration: underline;
+  text-decoration-color: #8d938d;
+  text-underline-offset: 3px;
+}
+
+.source-path a:hover {
+  color: #526800;
+}
+
 .source-path span {
   background: var(--paper-2);
   color: #626963;
@@ -1228,6 +1253,23 @@ main {
   background: rgba(10, 12, 11, 0.08);
 }
 
+.pack-action-status {
+  color: #3d480d;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  margin: 11px 0 0;
+}
+
+.pack-error {
+  background: #fff0e9;
+  border-left: 3px solid #ad3515;
+  color: #6f210d;
+  font-size: 12px;
+  margin-top: 12px;
+  max-width: 600px;
+  padding: 10px 12px;
+}
+
 .pack-card {
   background: var(--paper);
   border: 1px solid var(--ink);
@@ -1539,7 +1581,7 @@ footer p {
   }
 
   .hero h1 {
-    font-size: 48px;
+    font-size: clamp(34px, 11.5vw, 48px);
     letter-spacing: -0.055em;
   }
 

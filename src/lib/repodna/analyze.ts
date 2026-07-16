@@ -97,5 +97,20 @@ function cleanSecret(value: string | undefined): string | undefined {
 
 function safeFallbackReason(error: unknown): string {
   const message = error instanceof Error ? error.message : "OpenAI analysis was unavailable.";
-  return message.replace(/[\r\n\u0000-\u001F\u007F]+/g, " ").slice(0, 240);
+  return message
+    .replace(
+      /\bauthorization\s*[:=]\s*(?:bearer\s+)?[^\s,;]+/gi,
+      "Authorization: [redacted]",
+    )
+    .replace(/\bbearer\s+[A-Za-z0-9._~-]{4,}/gi, "Bearer [redacted]")
+    .replace(
+      /\b(api[_ -]?key|access[_ -]?token|github[_ -]?token)\s*[:=]\s*[^\s,;]+/gi,
+      "$1: [redacted]",
+    )
+    .replace(
+      /\b(?:sk-[A-Za-z0-9_-]{8,}|gh[pousr]_[A-Za-z0-9_]{8,}|github_pat_[A-Za-z0-9_]{8,})\b/gi,
+      "[redacted]",
+    )
+    .replace(/[\r\n\u0000-\u001F\u007F]+/g, " ")
+    .slice(0, 240);
 }
