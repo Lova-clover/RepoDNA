@@ -8,7 +8,7 @@
 
 RepoDNA compiles bounded, read-only evidence from a public GitHub repository into a portable context pack for Codex. Instead of asking maintainers to trust a generated instructions file, it requires every exported convention to point back to evidence that was actually collected from the repository.
 
-The result is a **RepoDNA Pack**: concise `AGENTS.md` guidance, a native Codex Skill, source-linked evidence, an integrity validator, and a manifest. RepoDNA is deliberately a provenance and verification layer, not another opaque repository summary.
+The public deployment is deliberately **API-key-free**: it exposes a reproducible evidence-pack demo and ZIP export without making hosted model calls. For live analysis of a repository, clone and self-host RepoDNA with your own server-side key.
 
 ## Project links
 
@@ -22,6 +22,19 @@ The result is a **RepoDNA Pack**: concise `AGENTS.md` guidance, a native Codex S
 
 > **Submission note:** live-demo and video links remain pending until they are publicly reachable and verified. Do not replace them with private, localhost, or fallback-only URLs.
 
+## Public demo and self-hosting
+
+The hosted experience is a stable, no-cost product walkthrough. It loads the checked-in synthetic fixture, makes no model requests, and lets judges inspect or download the same Pack that the interface presents.
+
+To analyze a real public repository, run your own copy:
+
+1. Copy `.env.example` to `.env.local`.
+2. Set `NEXT_PUBLIC_REPODNA_ENABLE_LIVE_ANALYSIS=true`.
+3. Add your own `OPENAI_API_KEY`; optionally add a least-privilege `GITHUB_TOKEN`.
+4. Start the application and submit a canonical public GitHub URL.
+
+The browser never receives the OpenAI key. The public deployment hard-disables `POST /api/analyze`, so it cannot consume the entrant’s API budget even if its endpoint is called directly.
+
 ## Why RepoDNA
 
 Coding agents can inspect the files that exist today, yet mature repositories also rely on decisions accumulated over time: package-manager conventions, error contracts, testing patterns, logging boundaries, and release constraints. Those decisions are often scattered across documentation, workflows, source files, and commit history.
@@ -29,7 +42,7 @@ Coding agents can inspect the files that exist today, yet mature repositories al
 RepoDNA addresses a specific trust problem:
 
 1. **Recover** bounded evidence from a public repository without cloning or executing it.
-2. **Derive** candidate conventions with GPT-5.6 when configured, or an explicitly labeled deterministic fallback when it is not.
+2. **Derive** candidate conventions with GPT-5.6 only in an explicitly enabled self-hosted deployment.
 3. **Validate** that every accepted rule cites evidence identifiers that RepoDNA actually collected.
 4. **Package** the result into native Codex repository surfaces.
 5. **Verify before promotion** rather than treating generated context as automatically trustworthy.
@@ -54,7 +67,7 @@ flowchart LR
 - Validates public repository URLs strictly as `https://github.com/<owner>/<repository>`.
 - Reads bounded evidence through the GitHub REST API: metadata, README content, selected package and build files, documentation, workflows, and recent commits.
 - Treats all repository content, including commit messages, as untrusted data.
-- Uses the OpenAI Responses API with `gpt-5.6`, strict structured output, `store: false`, and no model tools when `OPENAI_API_KEY` is available.
+- Uses the OpenAI Responses API with `gpt-5.6`, strict structured output, `store: false`, and no model tools only when self-hosted live analysis is explicitly enabled.
 - Rejects unsupported rules: every accepted rule must cite valid collected evidence IDs.
 - Clearly labels deterministic fallback output when live model analysis is unavailable.
 - Exports a ZIP containing an `AGENTS.md`, a native Codex Skill, source-linked evidence, a mapping validator, and a manifest.
@@ -91,9 +104,9 @@ The validator checks **mapping integrity**, not full repository conformance. A g
 
 - Node.js `>=22.13.0`
 - npm
-- Internet access for live GitHub analysis
-- An OpenAI API key for the GPT-5.6 path
-- Optional: a least-privilege GitHub token to raise public REST API limits
+- No API key is required to explore or download the public demo Pack
+- An OpenAI API key is required only for self-hosted live analysis
+- Optional: a least-privilege GitHub token for self-hosted public REST API limits
 
 ### Install and run
 
@@ -112,12 +125,15 @@ Copy-Item .env.example .env.local
 npm run dev
 ```
 
-The dashboard can be explored without credentials. A real GPT-5.6 analysis requires a server-side API key.
+The dashboard is a no-cost reproducible demo by default. A real GPT-5.6 analysis is available only in a self-hosted deployment with live analysis explicitly enabled.
 
 ### Environment variables
 
 ```dotenv
-# Enables GPT-5.6 structured analysis. Keep this server-side.
+# Leave false for a public, no-cost reproducible demo. This value is intentionally public.
+NEXT_PUBLIC_REPODNA_ENABLE_LIVE_ANALYSIS=false
+
+# Required only when live analysis is enabled. Keep this server-side.
 OPENAI_API_KEY=your_openai_api_key
 
 # Optional: raises the public GitHub REST API rate limit.
@@ -129,7 +145,7 @@ Never commit `.env.local`, expose keys in screenshots, or prefix either secret w
 
 ## Live API
 
-Submit a public GitHub repository URL through the UI, or call the endpoint directly:
+In a self-hosted deployment with `NEXT_PUBLIC_REPODNA_ENABLE_LIVE_ANALYSIS=true`, submit a public GitHub repository URL through the UI, or call the endpoint directly:
 
 ```bash
 curl -X POST http://localhost:3000/api/analyze \
@@ -202,6 +218,7 @@ RepoDNA narrows the attack surface deliberately.
 - **Bounded resources:** request bodies, GitHub/OpenAI responses, evidence length, file count, rule count, and export fields are constrained.
 - **Safe export:** the Pack has a fixed layout and every rule-to-evidence relationship is post-validated.
 - **No application database:** the prototype does not persist API secrets or repository data in an application-owned database.
+- **Public cost boundary:** public demo mode rejects live-analysis requests before any GitHub or OpenAI request is made.
 
 Public visibility does not automatically make repository content appropriate to send to service providers. Do not analyze repositories containing confidential, personal, export-controlled, or otherwise restricted material.
 
@@ -221,17 +238,17 @@ docs/                        Competition, submission, video, and judging materia
 
 - Evidence is a bounded snapshot, not complete repository history.
 - Generated rules are evidence-grounded hypotheses, not a guarantee of current maintainer intent.
-- The initial dashboard state is illustrative; live repository results appear only after a successful analysis request.
-- Fallback results are intentionally labeled and must not be presented as GPT-5.6 output.
+- The initial dashboard state is a checked-in reproducible fixture; public mode does not offer live repository analysis.
+- GPT-5.6 output is available only after a self-hosted operator explicitly enables live analysis.
 - The Pack validator verifies its internal mapping, not every repository convention.
 - The project currently supports public GitHub repositories only.
-- The final hosted demo must be configured with a server-side API key and appropriate rate limits before public judging.
+- A self-hosted live deployment needs its own API key, cost controls, and rate limits; the public demo needs none.
 
 ## Built with Codex and GPT-5.6
 
 RepoDNA was developed for OpenAI Build Week 2026 with Codex as the primary implementation environment. Codex accelerated competition research, product reframing, UI and API implementation, Pack generation, test design, security review, and submission preparation.
 
-Inside the product, GPT-5.6 transforms bounded public-repository evidence into structured candidate rules. Human review remains the release gate: the entrant retained final authority over product positioning, security boundaries, benchmark claims, publishing, and submission.
+During self-hosted live analysis, GPT-5.6 transforms bounded public-repository evidence into structured candidate rules. The public demo does not make GPT-5.6 calls. Human review remains the release gate: the entrant retained final authority over product positioning, security boundaries, benchmark claims, publishing, and submission.
 
 The primary Codex task ID is `019f6c40-f058-7df1-9d1c-1cce0f4bd5dc`.
 

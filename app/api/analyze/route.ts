@@ -13,6 +13,15 @@ import {
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request): Promise<Response> {
+  if (readRuntimeEnv("NEXT_PUBLIC_REPODNA_ENABLE_LIVE_ANALYSIS") !== "true") {
+    return jsonResponse(
+      {
+        error: "Live analysis is disabled in the public demo. Self-host RepoDNA and enable it with your own API key.",
+      },
+      403,
+    );
+  }
+
   try {
     const body = requireRecord(await readJsonBody(request, 8_192));
     const repositoryUrl = body.repositoryUrl ?? body.url;

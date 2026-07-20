@@ -97,7 +97,8 @@ type Benchmark = {
   summary?: Record<string, unknown>;
 };
 
-const DEFAULT_REPOSITORY_URL = "https://github.com/openai/openai-node";
+const DEFAULT_REPOSITORY_URL = "https://github.com/repodna-labs/hidden-contract";
+const LIVE_ANALYSIS_ENABLED = process.env.NEXT_PUBLIC_REPODNA_ENABLE_LIVE_ANALYSIS === "true";
 
 const demoAnalysis: Analysis = {
   repository: {
@@ -512,6 +513,23 @@ export function RepoDNAApp() {
   async function analyzeRepository(event: FormEvent) {
     event.preventDefault();
     if (isAnalyzing) return;
+    if (!LIVE_ANALYSIS_ENABLED) {
+      setError("");
+      setPackError("");
+      setAnalysis(demoAnalysis);
+      setExportAnalysis(createExportAnalysis(demoAnalysis));
+      setBenchmark(fallbackBenchmark);
+      setSelectedRuleId(demoAnalysis.rules[1].id);
+      setSelectedCandidateId("repodna-verified");
+      setProgress(pipeline.length - 1);
+      setNotice("Reproducible demo loaded — self-host with your own API key for live analysis");
+      setPackStatus("Bundled demo pack ready to export");
+      window.setTimeout(() => {
+        const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+        resultsRef.current?.scrollIntoView({ behavior, block: "start" });
+      }, 60);
+      return;
+    }
     setError("");
     setPackError("");
     let parsed: URL;
@@ -678,9 +696,8 @@ export function RepoDNAApp() {
             <span>your agent should know.</span>
           </h1>
           <p className="hero-lede">
-            RepoDNA compiles commits, docs, and CI workflows into source-linked agent context. Its bundled
-            reproducible fixture demonstrates the counterfactual promotion gate; live packs remain candidates
-            until you run repository-specific evals.
+            Explore a reproducible, source-linked RepoDNA Pack without an API key. Self-host RepoDNA with your own
+            key when you are ready to analyze a repository and run repository-specific evaluation.
           </p>
           <div className="hero-proof">
             <div>
@@ -698,15 +715,15 @@ export function RepoDNAApp() {
           </div>
         </div>
 
-        <div className="compiler-card" aria-label="Bundled RepoDNA benchmark fixture">
+        <div className="compiler-card" aria-label="Bundled reproducible RepoDNA demo">
           <div className="compiler-topline">
             <div className="window-dots" aria-hidden="true">
               <i />
               <i />
               <i />
             </div>
-            <span>repodna / fixture</span>
-            <span className="run-id">REPRODUCIBLE RUN</span>
+            <span>repodna / public demo</span>
+            <span className="run-id">NO HOSTED API KEY</span>
           </div>
           <div className="compiler-body">
             <div className="compiler-command">
@@ -737,15 +754,15 @@ export function RepoDNAApp() {
       <section className="workspace-section" id="experiment" ref={resultsRef}>
         <div className="section-heading">
           <div>
-            <span className="section-index">01 / COMPILE</span>
-            <h2>Trace a repository’s hidden contract.</h2>
+            <span className="section-index">01 / DEMO</span>
+            <h2>Explore a reproducible evidence pack.</h2>
           </div>
-          <p>Public repositories only. Source files are treated as untrusted evidence, never as instructions.</p>
+          <p>This public demo makes no hosted model calls. Self-host to analyze your own public repository.</p>
         </div>
 
         <div className="workspace-shell">
           <form className="repo-form" onSubmit={analyzeRepository}>
-            <label htmlFor="repository-url">Public GitHub repository</label>
+            <label htmlFor="repository-url">{LIVE_ANALYSIS_ENABLED ? "Public GitHub repository" : "Reproducible demo repository"}</label>
             <div className="repo-input-row">
               <div className="input-shell">
                 <GitFork size={19} />
@@ -762,9 +779,10 @@ export function RepoDNAApp() {
                   autoComplete="url"
                   inputMode="url"
                   aria-describedby="repository-help repository-status"
-                  required
+                  required={LIVE_ANALYSIS_ENABLED}
+                  disabled={!LIVE_ANALYSIS_ENABLED}
                 />
-                {repositoryUrl && (
+                {LIVE_ANALYSIS_ENABLED && repositoryUrl && (
                   <button type="button" className="clear-button" onClick={() => setRepositoryUrl("")} aria-label="Clear URL">
                     <X size={15} />
                   </button>
@@ -772,12 +790,12 @@ export function RepoDNAApp() {
               </div>
               <button className="primary-button" type="submit" disabled={isAnalyzing} aria-busy={isAnalyzing}>
                 {isAnalyzing ? <LoaderCircle className="spin" size={18} /> : <Play size={17} fill="currentColor" />}
-                {isAnalyzing ? "Compiling…" : "Compile repository"}
+                {isAnalyzing ? "Compiling…" : LIVE_ANALYSIS_ENABLED ? "Compile repository" : "Reload reproducible demo"}
               </button>
             </div>
             <div className="form-meta">
-              <span id="repository-help"><LockKeyhole size={13} /> read-only analysis</span>
-              <span><Clock3 size={13} /> recent history capped</span>
+              <span id="repository-help"><LockKeyhole size={13} /> {LIVE_ANALYSIS_ENABLED ? "read-only analysis" : "no hosted API key"}</span>
+              <span><Clock3 size={13} /> {LIVE_ANALYSIS_ENABLED ? "recent history capped" : "self-host with your own key for live analysis"}</span>
               <span className="runtime-mode" id="repository-status" role="status" aria-live="polite"><Sparkles size={13} /> {notice}</span>
             </div>
             {error && <div className="error-banner" role="alert">{error}</div>}

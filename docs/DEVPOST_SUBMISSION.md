@@ -22,7 +22,7 @@
 
 ## Short description
 
-Mature repositories have important rules that are easy for a coding agent to miss: the required package manager, error contract, test pattern, logging API, or release check may be spread across documentation, workflows, code, and commit history. RepoDNA collects bounded evidence from a public GitHub repository, uses GPT-5.6 to derive concise candidate conventions, requires every rule to cite source evidence, and exports a portable RepoDNA Pack for Codex.
+RepoDNA turns bounded public GitHub evidence into a reviewable RepoDNA Pack for Codex. The public deployment is an API-key-free reproducible demo with evidence inspection and ZIP export; self-hosted operators may explicitly enable the GPT-5.6 analysis path with their own server-side key.
 
 The Pack combines always-on guidance in `AGENTS.md` with a native `.agents/skills/repo-dna/SKILL.md`, an evidence reference, a safe mapping validator, and a manifest. The goal is not to create another opaque repository summary. It is to make agent context inspectable, reviewable, and suitable for verification before adoption.
 
@@ -30,7 +30,7 @@ The Pack combines always-on guidance in `AGENTS.md` with a native `.agents/skill
 
 Coding agents can inspect the current tree, but mature projects also depend on decisions accumulated over time. Those decisions are often fragmented across package files, architecture docs, CI workflows, and historical commits. When the context is missing, an otherwise capable agent can produce a plausible change that violates the repository's actual contract.
 
-RepoDNA is a prototype compiler from repository evidence to agent context. A user submits a public `github.com/owner/repository` URL. The server validates it before fetching, reads a bounded evidence set through GitHub's REST API, and treats every excerpt as untrusted data. When an OpenAI API key is configured, GPT-5.6 returns a structured summary and candidate rules. RepoDNA then rejects any rule that does not cite evidence IDs it collected. If GPT-5.6 is unavailable, a deterministic fallback is used and clearly labeled.
+RepoDNA is a prototype compiler from repository evidence to agent context. The public site loads a checked-in synthetic fixture, allows Pack inspection and ZIP export, and hard-disables live analysis before GitHub or OpenAI can be called. In a self-hosted deployment, an operator can explicitly enable analysis of a public `github.com/owner/repository` URL; the server validates it, collects bounded evidence, treats every excerpt as untrusted data, and uses GPT-5.6 only when the operator provides a key.
 
 The result is exported as a RepoDNA Pack:
 
@@ -52,7 +52,7 @@ RepoDNA started with the idea of generating a project-specific Codex Skill from 
 
 1. Validates a public GitHub repository URL through a strict server-side parser.
 2. Collects bounded, read-only evidence from metadata, README content, selected package/build files, selected docs, workflows, and recent commits.
-3. Sends that evidence to GPT-5.6 behind an explicit prompt-injection boundary, with no model tools and strict structured output.
+3. In explicitly enabled self-hosted mode, sends that evidence to GPT-5.6 behind an explicit prompt-injection boundary, with no model tools and strict structured output.
 4. Sanitizes the response and requires every rule to reference collected evidence IDs.
 5. Displays rules and provenance in an interactive dashboard.
 6. Exports `AGENTS.md`, a Codex Skill, its evidence reference, a validator, and a manifest as a ZIP.
@@ -84,7 +84,7 @@ Codex was the primary Build Week development environment. It accelerated competi
 - Produces a structured summary and candidate rules under a strict schema.
 - Must cite evidence IDs; RepoDNA drops unusable or unsupported rules before export.
 
-Before submission, attach evidence from one successful deployed GPT-5.6 run whose metadata reports `analysisMode: "openai"`, `model: "gpt-5.6"`, and a non-empty response ID. Keep the API key private.
+The public submission demo does not make GPT-5.6 calls or require a key. Its cost boundary is intentional; a self-hosted operator can exercise the separately documented live-analysis path with their own key.
 
 ## Challenges
 
@@ -122,11 +122,11 @@ Before submission, attach evidence from one successful deployed GPT-5.6 run whos
 
 1. Open **[TBD - public HTTPS URL]** in a current desktop browser.
 2. Inspect the preloaded illustrative evidence cards and generated hidden-contract benchmark.
-3. Submit **[TBD - verified public sample repository URL]**.
-4. Confirm the result metadata says `openai` and `gpt-5.6`. If it says `heuristic-fallback`, use the recorded fallback path and report the deployment issue; do not describe that run as GPT-5.6 output.
-5. Open a rule and follow at least one evidence link.
-6. Download the RepoDNA Pack and verify the five archive paths listed in the README.
-7. Run `node .agents/skills/repo-dna/scripts/validate.mjs` inside the extracted archive. This checks mapping integrity only and does not execute target-repository code.
+3. Click **Reload reproducible demo**; no live-analysis call is made.
+4. Open a rule and follow at least one evidence link.
+5. Download the RepoDNA Pack and verify the five archive paths listed in the README.
+6. Run `node .agents/skills/repo-dna/scripts/validate.mjs` inside the extracted archive. This checks mapping integrity only and does not execute target-repository code.
+7. For live analysis, clone the repository and follow the self-hosting section in the README with the operator's own key.
 
 No account, private repository, database, payment, or target-repository checkout should be required for the judge path.
 

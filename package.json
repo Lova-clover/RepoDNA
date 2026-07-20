@@ -13,7 +13,7 @@
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
     "typecheck": "tsc --noEmit",
     "benchmark": "node scripts/benchmark/generate-benchmark.mjs",
-    "test:engine": "node --test tests/repodna-api.test.mjs",
+    "test:engine": "cross-env NEXT_PUBLIC_REPODNA_ENABLE_LIVE_ANALYSIS=true node --test tests/repodna-api.test.mjs",
     "test:benchmark": "node scripts/benchmark/test-evaluator.mjs",
     "test:ssr": "node --test tests/rendered-html.test.mjs",
     "verify": "npm run lint && npm run typecheck && npm test"
