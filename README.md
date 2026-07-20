@@ -8,7 +8,7 @@
 
 RepoDNA compiles bounded, read-only evidence from a public GitHub repository into a portable context pack for Codex. Instead of asking maintainers to trust a generated instructions file, it requires every exported convention to point back to evidence that was actually collected from the repository.
 
-The result is a **RepoDNA Pack**: concise `AGENTS.md` guidance, a native Codex Skill, source-linked evidence, an integrity validator, and a manifest. RepoDNA is deliberately a provenance and verification layer?not another opaque repository summary.
+The result is a **RepoDNA Pack**: concise `AGENTS.md` guidance, a native Codex Skill, source-linked evidence, an integrity validator, and a manifest. RepoDNA is deliberately a provenance and verification layer, not another opaque repository summary.
 
 ## Project links
 
@@ -17,7 +17,7 @@ The result is a **RepoDNA Pack**: concise `AGENTS.md` guidance, a native Codex S
 | Source code | [github.com/Lova-clover/RepoDNA](https://github.com/Lova-clover/RepoDNA) |
 | Live demo | Pending final public deployment |
 | Public demo video | Pending final YouTube upload |
-| Competition track | [OpenAI Build Week 2026 ? Developer Tools](https://openai.devpost.com/) |
+| Competition track | [OpenAI Build Week 2026 - Developer Tools](https://openai.devpost.com/) |
 | Primary Codex task ID | `019f6c40-f058-7df1-9d1c-1cce0f4bd5dc` |
 
 > **Submission note:** live-demo and video links remain pending until they are publicly reachable and verified. Do not replace them with private, localhost, or fallback-only URLs.
@@ -53,7 +53,7 @@ flowchart LR
 
 - Validates public repository URLs strictly as `https://github.com/<owner>/<repository>`.
 - Reads bounded evidence through the GitHub REST API: metadata, README content, selected package and build files, documentation, workflows, and recent commits.
-- Treats all repository content?including commit messages?as untrusted data.
+- Treats all repository content, including commit messages, as untrusted data.
 - Uses the OpenAI Responses API with `gpt-5.6`, strict structured output, `store: false`, and no model tools when `OPENAI_API_KEY` is available.
 - Rejects unsupported rules: every accepted rule must cite valid collected evidence IDs.
 - Clearly labels deterministic fallback output when live model analysis is unavailable.
